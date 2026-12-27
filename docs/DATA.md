@@ -1,4 +1,4 @@
-# Public profiles and local history · Run 02
+# Public profiles and local history
 
 [GitHub transport](../src/github.ts) and [profile storage](../src/profiles.ts) share a small validated metadata model. A demonstration snapshot is a separate local JSON file. The profile cache contains only results from real searches and refreshes.
 
@@ -8,6 +8,8 @@
 - A fresh lookup calls [Get a user](https://docs.github.com/en/rest/users/users#get-a-user). A zero-repo account needs no list request. Otherwise the app loads [owned public repositories](https://docs.github.com/en/rest/repos/repos#list-repositories-for-a-user) in the API's default name order, 100 per page. It follows [next-page links](https://docs.github.com/en/rest/using-the-rest-api/using-pagination-in-the-rest-api) only on the GitHub API origin and the expected owner path. A three-page ceiling bounds a lookup at four requests. Sorting affects the loaded subset only.
 - Each page must validate before adding any of it to the result. The app allows missing language, description and dates. It rejects duplicate IDs, malformed counters, nonpublic visibility and links outside the expected GitHub repository. An interrupted later page keeps the already validated records with a warning. A more complete saved result takes precedence over an interrupted refresh. Timestamps record retrieval time in Unix milliseconds.
 - Each GET has a 20-second timeout. Identical concurrent searches share the in-flight task. Superseding a search cancels the previous request and prevents late responses from entering history. The app never automatically retries requests.
+
+The static host serves the application and its demo files. A live lookup sends the requested handle to GitHub from the visitor’s browser. The application stores history on that browser and includes no analytics SDK. Hosting and API providers handle their own request logs.
 
 ## Storage
 
