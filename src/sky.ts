@@ -182,6 +182,11 @@ function star(ctx: Context, frame: Frame, seed: number, style: Style) {
 // Only retain the last sky. Its costly noise fields are independent of planet count.
 let backdrop: { key: string; canvas: HTMLCanvasElement } | undefined
 
+export function releaseSky() {
+  if (backdrop) backdrop.canvas.width = 0
+  backdrop = undefined
+}
+
 export function background(
   w: number,
   h: number,
@@ -191,8 +196,9 @@ export function background(
   frame: Frame,
   orbits: boolean,
 ) {
-  const key = [w, h, dpr, style, seed].join('/')
+  const key = [w, h, dpr, style, seed, frame.x, frame.y, frame.sun].join('/')
   if (backdrop?.key !== key) {
+    releaseSky()
     const base = surface(w * dpr, h * dpr)
     base.scale(dpr, dpr)
     sky(base, w, h, style, seed)
@@ -220,15 +226,17 @@ export function background(
   }
   if (orbits) {
     ctx.strokeStyle = atlas ? '#56371b93' : pixel ? '#a097df66' : '#c9d6ff4f'
-    ctx.globalAlpha = Math.min(1, Math.sqrt(12 / frame.tracks.length))
+    const density = Math.max(1, frame.tracks.length / 14)
+    ctx.globalAlpha = Math.max(0.17, density ** -0.64)
     ctx.lineWidth = pixel ? 1.4 : 0.85
     if (pixel) ctx.setLineDash([2, 4])
-    for (const { a, b } of frame.tracks) {
+    for (const [i, { a, b }] of frame.tracks.entries()) {
+      if (i % Math.ceil(frame.tracks.length / 56)) continue
       ctx.beginPath()
       ctx.ellipse(0, 0, a, b, 0, 0, tau)
       ctx.stroke()
     }
-    if (frame.tracks.length >= 5) {
+    if (frame.tracks.length >= 5 && frame.tracks.length <= 48) {
       const rand = random(seed)
       const belt = frame.tracks[Math.floor(0.6 * frame.tracks.length)]
       for (let i = 0; i < 1350; i++) {

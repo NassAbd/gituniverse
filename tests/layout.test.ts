@@ -57,3 +57,20 @@ test('all planets remain on screen across a range of phases and device sizes', (
     }
   }
 })
+
+test('short screens leave room for the profile and playback controls', () => {
+  const eight = sample('nassabd').planets.slice(0, 8)
+  for (const [w, h, top, bottom] of [
+    [320, 456, 62, 72],
+    [568, 268, 43, 55],
+    [844, 338, 43, 55],
+  ]) {
+    const frame = layout(w, h, eight)
+    for (let i = 0; i < eight.length; i++) {
+      for (let t = 0; t < 500; t += 7) {
+        const { y, radius } = position(frame, i, t)
+        assert.ok(y - radius >= top && y + radius <= h - bottom, w + 'px, planet ' + i)
+      }
+    }
+  }
+})

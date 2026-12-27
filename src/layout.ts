@@ -13,14 +13,15 @@ export type Body = Point & { radius: number }
 const phases = [-0.52, 3.02, 1.13, 3.97, 1.99, 5.21, 0.21, 3.32]
 const goldenAngle = Math.PI * (3 - Math.sqrt(5))
 
-export function layout(w: number, h: number, planets: Planet[]): Frame {
+export function layout(w: number, h: number, planets: Planet[], controls = true): Frame {
   const portrait = h > w * 1.1
   const unit = Math.min(1.35, w / (portrait ? 650 : 1360), h / (portrait ? 1200 : 810))
   const n = planets.length
   const density = Math.min(1, Math.sqrt(8 / n))
   const scale = unit * density
-  const outer = portrait ? h * 0.365 : w * 0.435
-  const minor = portrait ? w * 0.405 : h * 0.349
+  const short = controls && h < (portrait ? 650 : 420)
+  const outer = portrait ? (short ? Math.max(h * 0.27, h / 2 - 95) : h * 0.365) : w * 0.435
+  const minor = portrait ? w * 0.405 : short ? Math.max(h * 0.21, (h / 2 - 72) * 0.9) : h * 0.349
   const tilt = Math.min(0.25, (0.47 * minor) / outer)
   const angle = portrait ? -Math.PI / 2 + tilt : -tilt
   const tracks = planets.map(({ seed }, i) => {
@@ -36,7 +37,7 @@ export function layout(w: number, h: number, planets: Planet[]): Frame {
   })
   const frame = {
     x: w / 2,
-    y: h * (portrait ? 0.47 : 0.465),
+    y: h * (short ? 0.485 : portrait ? 0.47 : 0.465),
     angle,
     tracks,
     sun: 75 * unit,
