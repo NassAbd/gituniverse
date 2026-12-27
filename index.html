@@ -3,43 +3,108 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>GitUniverse · Visual Lab</title>
-    <link rel="icon" href="./orbit.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="./src/style.css">
+    <meta
+      name="description"
+      content="Explore public GitHub repositories as planets and export your universe as a banner, wallpaper or profile card."
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>GitUniverse · Your code. Your cosmos.</title>
+    <link rel="icon" href="./orbit.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./src/dialogs.css" />
     <script type="module" src="./src/main.ts"></script>
   </head>
   <body>
     <header>
-      <div class="brand"><img width="39" height="39" src="./orbit.svg" alt="">GitUniverse<span>Lab</span></div>
+      <div class="brand"><img width="39" height="39" src="./orbit.svg" alt="" />GitUniverse</div>
       <nav aria-label="Art direction">
         <button data-style="realism"><i data-lucide="orbit"></i>Realism</button>
-        <button data-style="pixel"><svg viewBox="0 0 18 18" aria-hidden="true" fill="currentColor"><path d="M1 1h5v5H1zM7 1h4v5H7zM1 7h5v4H1zM7 7h4v4H7zM12 7h5v4h-5zM7 12h4v5H7zM12 12h5v5h-5z"/></svg>Pixel art</button>
+        <button data-style="pixel">
+          <svg viewBox="0 0 18 18" aria-hidden="true" fill="currentColor">
+            <path
+              d="M1 1h5v5H1zM7 1h4v5H7zM1 7h5v4H1zM7 7h4v4H7zM12 7h5v4h-5zM7 12h4v5H7zM12 12h5v5h-5z"
+            /></svg
+          >Pixel art
+        </button>
         <button data-style="atlas"><i data-lucide="compass"></i>Atlas</button>
         <button data-style="illustrated"><i data-lucide="paintbrush"></i>Illustrated</button>
       </nav>
-      <button id="export" disabled><i data-lucide="download"></i>Export PNG</button>
+      <div class="actions">
+        <button id="info" aria-label="About GitUniverse" title="About GitUniverse">
+          <i data-lucide="info"></i>
+        </button>
+        <button id="share" aria-label="Copy link" title="Copy link" disabled>
+          <i data-lucide="link"></i><span>Copy link</span>
+        </button>
+        <button id="export" class="primary" aria-label="Export Studio" disabled>
+          <i data-lucide="download"></i>Export
+        </button>
+      </div>
     </header>
     <main>
-      <canvas id="view" tabindex="0" aria-label="Repository solar system. Use left and right arrows to inspect each visible planet, Escape to close, and space to pause."></canvas>
-      <div id="profile" class="glass">
-        <canvas id="avatar" width="70" height="70" aria-hidden="true"></canvas>
-        <div><strong id="login">NassAbd</strong><span id="total">Loading…</span></div>
-        <i data-lucide="chevron-down"></i>
-        <select id="fixture" aria-label="GitHub profile">
-          <option value="nassabd">NassAbd</option>
-          <option value="few">octocat</option>
-          <option value="zero">ghost</option>
-          <option value="many">defunkt</option>
-        </select>
+      <canvas
+        id="view"
+        tabindex="0"
+        aria-label="Repository solar system. Use left and right arrows to inspect each visible planet, Escape to close, and space to pause. Use Repositories to search by name."
+      ></canvas>
+      <div class="profiles">
+        <button
+          id="profile"
+          class="glass"
+          aria-controls="history"
+          aria-expanded="false"
+          title="Profile history and demo snapshots"
+        >
+          <canvas id="avatar" width="70" height="70" aria-hidden="true"></canvas>
+          <span class="identity"
+            ><span class="row"><strong id="login">Profiles</strong><small id="source"></small></span
+            ><span id="total">Choose a universe</span></span
+          >
+          <i data-lucide="chevron-down"></i>
+        </button>
+        <section id="history" aria-label="Profile history" class="glass" hidden>
+          <div class="row spread">
+            <strong>Recent profiles</strong><button id="clear">Clear history</button>
+          </div>
+          <div id="recent"></div>
+          <div class="row spread"><strong>Demo snapshots</strong><span>Offline</span></div>
+          <div id="samples"></div>
+          <button id="refresh"><i data-lucide="refresh-cw"></i>Refresh from GitHub</button>
+        </section>
       </div>
-      <div id="monitor"><span></span><output id="fps" aria-live="off">— FPS</output></div>
-      <div id="status" role="status">Building system…</div>
+      <form class="glass" role="search" id="search">
+        <i data-lucide="search"></i>
+        <input
+          id="query"
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          autocapitalize="off"
+          maxlength="160"
+          placeholder="GitHub username or URL"
+          aria-label="GitHub username or profile URL"
+          required
+        />
+        <button aria-label="Search GitHub" title="Search GitHub"><i data-lucide="arrow-right"></i></button>
+      </form>
+      <div class="notice glass" hidden>
+        <span id="status" role="status"></span
+        ><button aria-label="Dismiss message" id="dismiss"><i data-lucide="x"></i></button>
+      </div>
+      <div id="empty" hidden></div>
       <aside class="glass" hidden aria-label="Repository inspector">
-        <div class="top"><span id="number"></span><button id="close" aria-label="Close inspector"><i data-lucide="x"></i></button></div>
+        <div class="top">
+          <span id="number"></span
+          ><button id="close" aria-label="Close inspector"><i data-lucide="x"></i></button>
+        </div>
         <canvas width="360" height="214" id="detail"></canvas>
-        <h2></h2>
-        <div class="meta"><span id="language"></span><i data-lucide="star"></i><span id="stars"></span><i data-lucide="git-fork"></i><span id="forks"></span></div>
+        <h2 aria-live="polite"></h2>
+        <div class="meta">
+          <span id="language"></span><i data-lucide="star"></i><span id="stars"></span
+          ><i data-lucide="git-fork"></i><span id="forks"></span>
+        </div>
         <p id="description"></p>
+        <p id="dates"></p>
         <div class="bottom">
           <a target="_blank" rel="noopener noreferrer">View on GitHub<i data-lucide="arrow-up-right"></i></a>
           <button id="prev" aria-label="Previous planet"><i data-lucide="chevron-left"></i></button>
@@ -48,18 +113,187 @@
       </aside>
       <div class="controls glass">
         <button id="playback" aria-label="Pause"><i data-lucide="pause"></i></button>
-        <button id="reset" title="Reset to first frame" aria-label="Reset to first frame"><i data-lucide="rotate-ccw"></i></button>
+        <span class="divider"></span>
+        <label class="sorting" title="Sort repositories"
+          ><i data-lucide="arrow-down-wide-narrow"></i><span id="order">Most starred</span
+          ><i data-lucide="chevron-down"></i>
+          <select id="sort" aria-label="Sort repositories">
+            <option value="stars">Most starred</option>
+            <option value="updated">Recently updated</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+        </label>
         <span class="divider"></span>
         <label for="count">Planets</label>
-        <input aria-label="Planet count" type="range" min="0" max="26" value="8" id="count">
-        <output for="count" id="amount">8</output>
+        <input aria-label="Planet count" type="range" min="0" max="0" value="0" id="count" disabled />
+        <output for="count" id="amount">0 / 0</output>
         <span class="divider"></span>
-        <button id="orbits" aria-label="Orbits" aria-pressed="true" title="Toggle orbits"><i data-lucide="orbit"></i><span>Orbits</span></button>
-        <button id="labels" aria-label="Labels" aria-pressed="true" title="Toggle labels"><i data-lucide="tags"></i><span>Labels</span></button>
+        <button id="orbits" aria-label="Orbits" aria-pressed="true" title="Toggle orbits">
+          <i data-lucide="orbit"></i><span>Orbits</span>
+        </button>
+        <button id="labels" aria-label="Labels" aria-pressed="true" title="Toggle labels">
+          <i data-lucide="tags"></i><span>Labels</span>
+        </button>
       </div>
-      <div id="hint"><i data-lucide="mouse-pointer-2"></i>Select a planet</div>
-      <button id="fullscreen" class="glass" title="Toggle fullscreen" aria-label="Toggle fullscreen"><i data-lucide="maximize"></i></button>
+      <button id="browse" class="glass" aria-label="Repositories" title="Explore repositories" disabled>
+        <i data-lucide="list"></i><span>Repositories</span>
+      </button>
+      <button id="fullscreen" class="glass" title="Toggle fullscreen" aria-label="Toggle fullscreen">
+        <i data-lucide="maximize"></i>
+      </button>
       <span id="credit" hidden>Maps · NASA / ESA / USGS</span>
     </main>
+    <dialog id="catalog" aria-labelledby="catalog-title">
+      <div class="dialog-title">
+        <h2 id="catalog-title">Repositories</h2>
+        <button data-close aria-label="Close repositories"><i data-lucide="x"></i></button>
+      </div>
+      <input
+        id="filter"
+        type="search"
+        placeholder="Filter by repository name"
+        aria-label="Filter by repository name"
+        autofocus
+      />
+      <p id="catalog-note"></p>
+      <div id="results"></div>
+    </dialog>
+    <dialog id="about" aria-labelledby="about-title">
+      <div class="dialog-title">
+        <div class="row"><img src="./orbit.svg" alt="" width="34" /> GitUniverse</div>
+        <button data-close aria-label="Close information" autofocus><i data-lucide="x"></i></button>
+      </div>
+      <div class="about-body">
+        <h2 id="about-title">Your code. Your cosmos.</h2>
+        <p>
+          Your GitHub profile becomes a star. Each public repository you own becomes a planet. Explore the
+          system or turn it into artwork for a profile, post or wallpaper.
+        </p>
+        <h3>Explore your universe</h3>
+        <p>
+          Enter a GitHub username or profile URL. Pick a planet, use the arrow keys or open Repositories.
+          Change styles, sort or adjust the count. Copy a link to share the view, or open Export to save a
+          still image.
+        </p>
+        <h3>Reading the planets</h3>
+        <ul class="legend">
+          <li>
+            <i data-lucide="circle-dot"></i
+            ><span
+              ><b>Size</b> follows repository storage on a compressed scale, independent of line count.</span
+            >
+          </li>
+          <li>
+            <i data-lucide="star"></i
+            ><span
+              ><b>Stars</b> put popular projects first by default. Change the order to use creation or update
+              dates.</span
+            >
+          </li>
+          <li>
+            <i data-lucide="git-fork"></i
+            ><span
+              ><b>Moons</b> count forks up to two. The inspector identifies forked and archived
+              projects.</span
+            >
+          </li>
+          <li>
+            <i data-lucide="palette"></i
+            ><span
+              ><b>Color</b> takes a tint from the main language. Archived worlds are muted. Atlas uses
+              engraved shading.</span
+            >
+          </li>
+          <li>
+            <i data-lucide="orbit"></i
+            ><span
+              ><b>Terrain, rings and tilt</b> come from the repository ID. These details stay with a planet
+              across styles.</span
+            >
+          </li>
+        </ul>
+        <h3>Privacy and limits</h3>
+        <p>
+          No account or tracking. Private contributions stay out of view. These statistics do not measure
+          skill. Searches and live links contact GitHub directly. Up to 300 owned public repositories are
+          loaded, and results are stored on this browser for reuse. After 24 hours data may be stale. Use the
+          profile menu to refresh or clear history. GitHub may temporarily limit new searches.
+        </p>
+        <details>
+          <summary>Credits and licenses</summary>
+          <p>
+            Public data comes from the
+            <a href="https://docs.github.com/en/rest" target="_blank" rel="noopener">GitHub REST API</a>.
+            GitUniverse is independent and unaffiliated with GitHub.
+          </p>
+          <p>
+            Surface maps adapted from NASA, ESA and USGS. Earth by Greg Shirah, NASA GSFC, Reto Stöckli and
+            the Climate Prediction Center. Moon by Ernie Wright, NASA GSFC. Jupiter by NASA, ESA, A. Simon, M.
+            Wong and G. Orton. Mars by the U.S. Geological Survey and NASA Ames.
+          </p>
+          <p>
+            <a href="./licenses/inter.txt" target="_blank">Inter</a> and
+            <a href="./licenses/space-grotesk.txt" target="_blank">Space Grotesk</a> under SIL OFL 1.1.
+            <a href="./licenses/lucide.txt" target="_blank">Lucide and Feather icons</a> under ISC and MIT.
+          </p>
+          <a id="source-code" hidden target="_blank" rel="noopener">Project source</a>
+        </details>
+      </div>
+    </dialog>
+    <dialog id="copy" aria-labelledby="copy-title">
+      <div class="dialog-title">
+        <h2 id="copy-title">Copy manually</h2>
+        <button data-close aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <input aria-label="Text to copy" readonly />
+    </dialog>
+    <dialog id="studio" aria-labelledby="studio-title">
+      <div class="dialog-title">
+        <div>
+          <h2 id="studio-title">Export Studio</h2>
+          <span id="studio-owner"></span>
+        </div>
+        <button data-close aria-label="Close Export Studio"><i data-lucide="x"></i></button>
+      </div>
+      <div class="workspace">
+        <div class="proof">
+          <div class="preview">
+            <div class="paper">
+              <canvas id="art" aria-label="Artwork preview"></canvas>
+              <div id="guides" aria-hidden="true"></div>
+            </div>
+          </div>
+          <div class="row spread">
+            <span id="dimensions"></span
+            ><label id="safe"><input type="checkbox" checked id="overlay" />Preview safe areas</label>
+          </div>
+          <div id="studio-status" role="status"></div>
+        </div>
+        <div class="settings">
+          <label for="format">Format</label>
+          <select id="format" autofocus></select>
+          <fieldset>
+            <legend>Art direction</legend>
+            <div class="art-tabs"></div>
+          </fieldset>
+          <div class="row spread">
+            <label for="quantity">Planets</label><output id="quantity-text" for="quantity"></output>
+          </div>
+          <input type="range" min="0" id="quantity" />
+          <div class="switches">
+            <label><input type="checkbox" id="username" role="switch" />Username</label>
+            <label><input type="checkbox" id="stats" role="switch" />Statistics</label>
+            <label><input type="checkbox" id="names" role="switch" />Repo labels</label>
+            <label><input type="checkbox" id="paths" role="switch" />Orbits</label>
+            <label><input type="checkbox" id="signature" role="switch" />GitUniverse signature</label>
+          </div>
+          <div id="readme" hidden>
+            <p>Add the downloaded PNG beside your profile README, then paste this Markdown into it.</p>
+            <button id="markdown"><i data-lucide="copy"></i>Copy Markdown</button>
+          </div>
+          <button id="download" class="primary"><i data-lucide="download"></i>Download PNG</button>
+        </div>
+      </div>
+    </dialog>
   </body>
 </html>

@@ -1,92 +1,128 @@
 import {
+  ArrowDownWideNarrow,
+  ArrowRight,
   ArrowUpRight,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CircleDot,
   Compass,
+  Copy,
   createElement,
   createIcons,
   Download,
   GitFork,
+  Info,
+  Link,
+  List,
   Maximize,
   Minimize,
-  MousePointer2,
   Orbit,
   Paintbrush,
+  Palette,
   Pause,
-  Play,
-  RotateCcw,
+  RefreshCw,
+  Search,
   Star,
   Tags,
   X,
 } from 'lucide'
-import { parseFixture } from './github.ts'
-import { styles, type Style } from './layout.ts'
+import { normalizeLogin, parseFixture, type Fixture } from './github.ts'
+import { Profiles, type Snapshot } from './profiles.ts'
+import { demos, parseLink, shareUrl, type Demo, type Target } from './links.ts'
 import { random } from './paint.ts'
-import { readMaps } from './planets.ts'
-import { createScene, preview, type Maps } from './scene.ts'
-import { makeSystem, type System } from './system.ts'
+import { button, copyText, el, input } from './ui.ts'
+import { viewer } from './viewer.ts'
+import { initStudio, openStudio } from './studio.ts'
 
 createIcons({
   icons: {
+    ArrowDownWideNarrow,
+    ArrowRight,
     ArrowUpRight,
     ChevronDown,
     ChevronLeft,
     ChevronRight,
+    CircleDot,
     Compass,
+    Copy,
     Download,
     GitFork,
+    Info,
+    Link,
+    List,
     Maximize,
-    MousePointer2,
     Orbit,
     Paintbrush,
+    Palette,
     Pause,
-    RotateCcw,
+    RefreshCw,
+    Search,
     Star,
     Tags,
     X,
   },
 })
 
-const el = <T extends HTMLElement = HTMLElement>(key: string) => document.querySelector<T>(key)!
-const canvas = el<HTMLCanvasElement>('#view')
-const profile = el<HTMLSelectElement>('#fixture')
-const count = el<HTMLInputElement>('#count')
-const save = el<HTMLButtonElement>('#export')
-const play = el('#playback')
+const profiles = new Profiles()
+const fixtures = new Map<Demo, Fixture>()
+const query = input('query')
+const placeholder = query.placeholder
+new ResizeObserver(() => {
+  query.placeholder =
+    query.clientWidth < 75
+      ? 'Search'
+      : query.clientWidth < 120
+        ? 'Username'
+        : query.clientWidth < 178
+          ? 'GitHub username'
+          : placeholder
+}).observe(query)
+const menu = el('#history')
 const status = el('#status')
-const tabs = document.querySelectorAll<HTMLButtonElement>('[data-style]')
-const query = new URLSearchParams(location.search)
-let style: Style = styles.find((s) => s === query.get('style')) ?? 'realism'
-let system: System
-let maps: Maps | undefined
-let scene: ReturnType<typeof createScene> | undefined
-let running = !(query.has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches)
-let time = 0,
-  selected = -1,
-  hovered = -1
-let generation = 0,
-  loading = false,
-  dirty = false
-let frames = 0,
-  start = 0,
-  last = 0
-const pressed = (key: string) => el(key).getAttribute('aria-pressed') === 'true'
-const visible = () => count.valueAsNumber
+const notice = el('.notice')
+let current: Target | undefined
+let task = 0,
+  timer = 0,
+  pending = false
 
-function playback(active: boolean) {
-  running = active
-  play.replaceChildren(createElement(active ? Pause : Play))
-  play.title = active ? 'Pause' : 'Play'
-  play.setAttribute('aria-label', play.title)
-  el('#monitor').classList.toggle('paused', !active)
-  el('#fps').textContent = active ? '— FPS' : 'Paused'
-  last = frames = 0
+function notify(text: string, transient = false) {
+  window.clearTimeout(timer)
+  status.textContent = text
+  notice.hidden = !text
+  if (transient) timer = window.setTimeout(() => notify(''), 3600)
 }
+function loading(active: boolean) {
+  pending = active
+  if (active) el('#search').setAttribute('aria-busy', 'true')
+  else el('#search').removeAttribute('aria-busy')
+  el('main').dataset.ready = String(!active && !!current)
+  button('export').disabled = button('share').disabled = active || !current
+  button('dismiss').setAttribute('aria-label', active ? 'Cancel search' : 'Dismiss message')
+}
+function cancel() {
+  profiles.cancel()
+  task++
+  loading(false)
+  notify('')
+}
+button('dismiss').onclick = cancel
 
-function avatar(seed: number) {
+let start: ReturnType<typeof parseLink> | undefined
+try {
+  start = parseLink(new URLSearchParams(location.search))
+} catch {
+  notify('Invalid profile link. Enter a GitHub username or choose a demo.')
+}
+const { style, orbits, labels, sort, count, still } = start ?? parseLink(new URLSearchParams())
+const view = { style, orbits, labels, sort, count, still }
+const universe = viewer(view, notify)
+const displayTime = (time: number) =>
+  new Date(time).toLocaleString('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+function avatar(canvas: HTMLCanvasElement, seed: number) {
   const rand = random(seed)
-  const ctx = el<HTMLCanvasElement>('#avatar').getContext('2d')!
+  canvas.width = canvas.height = 70
+  const ctx = canvas.getContext('2d')!
   ctx.fillStyle = '#e2def3'
   ctx.fillRect(0, 0, 70, 70)
   ctx.fillStyle = ['#505396', '#6956ad', '#37687d', '#a75b46'][seed % 4]
@@ -98,214 +134,177 @@ function avatar(seed: number) {
     }
 }
 
-function inspect(index: number) {
-  selected = index
-  const aside = el('aside')
-  aside.hidden = index < 0
-  dirty = true
-  if (index < 0) return
-  const p = system.planets[index]
-  const repo = p.repo
-  aside.classList.toggle('left', scene?.onRight(index) ?? false)
-  aside.scrollTop = 0
-  el('#number').textContent =
-    'PLANET ' + String(index + 1).padStart(2, '0') + ' / ' + String(visible()).padStart(2, '0')
-  el('h2').textContent = repo.name
-  el('#language').textContent = repo.language ?? 'Unspecified'
-  el('#stars').textContent = String(repo.stargazers_count)
-  el('#forks').textContent = String(repo.forks_count)
-  el('#description').textContent = [repo.fork && 'Fork', repo.archived && 'Archived', repo.description]
-    .filter(Boolean)
-    .join(' · ')
-  el<HTMLAnchorElement>('aside a').href = repo.html_url
-  preview(el('#detail'), p, style, maps)
+function toggleMenu(show: boolean) {
+  menu.hidden = !show
+  button('profile').setAttribute('aria-expanded', String(show))
+  if (!show) return
+  const saved = profiles.history()
+  const recent = el('#recent')
+  recent.replaceChildren()
+  button('clear').hidden = !saved.length
+  if (!saved.length) recent.textContent = 'Search GitHub to save a profile on this browser.'
+  for (const entry of saved) {
+    const { login } = entry.fixture.user
+    const row = document.createElement('button')
+    const stamp = document.createElement('small')
+    stamp.textContent = (entry.source === 'stale' ? 'Stale' : 'Saved') + ' · ' + displayTime(entry.fetchedAt)
+    row.append(login, stamp)
+    row.onclick = () => void load({ login }, 'cached')
+    recent.append(row)
+  }
+  button('refresh').hidden = !current
+  button('refresh').title = 'Get current public data for ' + (current?.login ?? '')
 }
 
-function rebuild() {
-  if (loading || !system) return
-  const n = visible()
-  count.style.setProperty('--progress', (n / Math.max(1, system.planets.length)) * 100 + '%')
-  el('#amount').textContent = String(n)
-  el('#credit').hidden = style !== 'realism' || !n
-  el('#hint').hidden = !n
-  hovered = -1
-  scene = createScene(
-    canvas,
-    { system, count: n, style, orbits: pressed('#orbits'), labels: pressed('#labels') },
-    maps,
-  )
-  inspect(selected < n ? selected : -1)
-  scene.draw(time, selected)
-  dirty = false
-  status.textContent = n
-    ? ''
-    : system.planets.length
-      ? 'Move the slider to add planets'
-      : 'No public repositories'
-  el('main').dataset.ready = 'true'
-  save.disabled = false
-  last = frames = 0
+async function getDemo(key: Demo) {
+  profiles.cancel()
+  if (!fixtures.has(key)) {
+    const response = await fetch('./fixtures/' + key + '.json')
+    if (!response.ok) throw new Error('Demo unavailable')
+    fixtures.set(key, parseFixture(await response.json()))
+  }
+  return fixtures.get(key)!
 }
 
-const fixtures = new Map<string, System>()
-let textures: Promise<Maps> | undefined
-async function load() {
-  const task = ++generation
-  loading = true
-  const id = profile.value
-  const mode = style
-  el('main').dataset.ready = 'false'
-  el('main').dataset.theme = mode
-  tabs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.style === mode)))
-  save.disabled = count.disabled = true
-  el('aside').hidden = el('#hint').hidden = el('#credit').hidden = true
-  scene = undefined
-  status.textContent = 'Building system…'
+async function load(target: Target, mode: 'normal' | 'refresh' | 'cached' = 'normal') {
+  const request = ++task
+  const submitted = query.value
+  const isCurrent = () => request === task
+  toggleMenu(false)
+  const { login, demo } = target
+  loading(true)
+  notify('Loading ' + login + '…')
+  let result: Snapshot | undefined
+  let reading = true
   try {
-    if (!fixtures.has(id)) {
-      const result = await fetch('./fixtures/' + id + '.json')
-      if (!result.ok) throw new Error('Missing fixture')
-      fixtures.set(id, makeSystem(parseFixture(await result.json())))
+    if (!demo) {
+      result = mode === 'cached' ? profiles.cached(login) : await profiles.open(login, mode === 'refresh')
+      if (!result) throw new Error('Saved profile unavailable. Search again to refresh it.')
     }
-    if (mode === 'realism') maps = await (textures ??= readMaps())
-    await document.fonts.ready
-    if (task !== generation) return
-    const next = fixtures.get(id)!
-    if (system !== next) {
-      system = next
-      time = 0
-      selected = -1
-      count.max = String(system.planets.length)
-      count.value = String(Math.min(8, system.planets.length))
-    }
-    el('#login').textContent = system.user.login
-    el('#total').textContent = system.planets.length + ' repositories'
-    avatar(system.seed)
-    loading = false
-    count.disabled = !system.planets.length
-    rebuild()
+    const data = demo ? await getDemo(demo) : result!.fixture
+    if (!isCurrent()) return
+    reading = false
+    notify('')
+    const system = await universe.present(data, isCurrent)
+    if (!system || !isCurrent()) return
+    current = { login: data.user.login, demo }
+    document.title = data.user.login + ' · GitUniverse'
+    if (query.value === submitted) query.value = ''
+    const badge = demo
+      ? 'Demo'
+      : result?.source === 'live'
+        ? 'Live'
+        : result?.source === 'stale'
+          ? 'Stale'
+          : 'Saved'
+    el('#source').textContent = badge
+    el('#source').dataset.state = badge
+    el('#login').textContent = current.login
+    const n = data.repos.length
+    el('#total').textContent =
+      n +
+      (n === data.user.public_repos ? '' : ' of ' + data.user.public_repos) +
+      (n === 1 && data.user.public_repos === 1 ? ' repository' : ' repositories')
+    button('profile').title = result
+      ? 'Retrieved ' + displayTime(result.fetchedAt) + ' · Profile history'
+      : 'Demo snapshot · Profile history'
+    avatar(el('#avatar'), system.seed)
+    if (result?.warning) notify(result.warning)
   } catch (error) {
-    if (task !== generation) return
-    console.error(error)
-    scene = undefined
-    loading = true
-    textures = undefined
-    canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height)
-    el('aside').hidden = el('#hint').hidden = el('#credit').hidden = true
-    count.disabled = true
-    el('#login').textContent = profile.selectedOptions[0].text
-    el('#total').textContent = 'Unavailable'
-    el('#amount').textContent = '—'
-    status.textContent = 'Could not load this view. Select a profile or style to retry.'
-  }
-}
-
-function move(step: number) {
-  if (!scene || !visible()) return
-  const from = selected >= 0 ? selected : step > 0 ? -1 : 0
-  inspect((from + step + visible()) % visible())
-}
-
-for (const tab of tabs)
-  tab.onclick = () => {
-    const mode = styles.find((s) => s === tab.dataset.style)
-    if (mode) {
-      style = mode
-      void load()
-    }
-  }
-profile.onchange = () => void load()
-play.onclick = () => playback(!running)
-el('#reset').onclick = () => {
-  time = 0
-  playback(false)
-  inspect(-1)
-  rebuild()
-}
-count.oninput = rebuild
-for (const key of ['#orbits', '#labels'])
-  el(key).onclick = () => {
-    el(key).setAttribute('aria-pressed', String(!pressed(key)))
-    rebuild()
-  }
-el('#prev').onclick = () => move(-1)
-el('#next').onclick = () => move(1)
-el('#close').onclick = () => inspect(-1)
-window.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') inspect(-1)
-  if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) return
-  if (event.key === 'ArrowLeft') move(-1)
-  if (event.key === 'ArrowRight') move(1)
-  if (event.code === 'Space' && (event.target === canvas || event.target === document.body)) {
-    event.preventDefault()
-    playback(!running)
-  }
-})
-function hit(event: MouseEvent) {
-  return scene?.hit({ x: event.offsetX, y: event.offsetY }) ?? -1
-}
-canvas.onclick = (e) => inspect(hit(e))
-canvas.onpointermove = (event) => {
-  if (event.pointerType === 'touch') return
-  hovered = hit(event)
-  canvas.style.cursor = hovered < 0 ? 'default' : 'pointer'
-  dirty = true
-}
-canvas.onpointerleave = () => {
-  hovered = -1
-  dirty = true
-}
-
-save.onclick = async () => {
-  if (!scene) return
-  const active = scene
-  const filename = [system.user.login, style, visible()].join('-') + '.png'
-  save.disabled = true
-  try {
-    const blob = await active.capture()
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(blob)
-    link.download = filename
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 30000)
-  } catch {
-    status.textContent = 'PNG export failed. Try a smaller window.'
+    if (!isCurrent() || (error instanceof Error && error.name === 'AbortError')) return
+    const message =
+      reading && !demo && error instanceof Error
+        ? error.message
+        : demo
+          ? 'This demo could not be loaded. Choose another profile.'
+          : 'Unable to draw this universe. Try a smaller window.'
+    notify(message)
   } finally {
-    save.disabled = !scene
+    if (isCurrent()) loading(false)
   }
 }
 
-el('#fullscreen').hidden = !document.fullscreenEnabled
-el('#fullscreen').onclick = async () => {
+for (const key of Object.keys(demos) as Demo[]) {
+  const row = document.createElement('button')
+  const count = document.createElement('small')
+  count.textContent = { nassabd: '26 repos', few: '8 repos', zero: '0 repos', many: '107 repos' }[key]
+  row.append(demos[key], count)
+  row.dataset.demo = key
+  row.onclick = () => void load({ login: demos[key], demo: key })
+  el('#samples').append(row)
+}
+
+el('#search').onsubmit = (e) => {
+  e.preventDefault()
+  if (matchMedia('(max-width:580px)').matches && document.activeElement instanceof HTMLElement)
+    document.activeElement.blur()
+  try {
+    void load({ login: normalizeLogin(query.value) })
+  } catch {
+    cancel()
+    notify('Enter a GitHub username or profile URL, such as github.com/octocat.')
+  }
+}
+button('profile').onclick = () => toggleMenu(!!menu.hidden)
+button('clear').onclick = () => {
+  cancel()
+  profiles.clear()
+  toggleMenu(true)
+  button('profile').focus()
+  notify('Local history and saved data cleared.', true)
+}
+button('refresh').onclick = () => {
+  if (current) void load({ login: current.login }, 'refresh')
+}
+document.addEventListener('pointerdown', (e) => {
+  if (!menu.hidden && e.target instanceof Element && !e.target.closest('.profiles')) toggleMenu(false)
+})
+document.addEventListener('focusin', (e) => {
+  if (!menu.hidden && e.target instanceof Element && !e.target.closest('.profiles')) toggleMenu(false)
+})
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return
+  if (!menu.hidden) {
+    e.stopPropagation()
+    toggleMenu(false)
+    button('profile').focus()
+  } else if (pending) cancel()
+})
+
+button('share').onclick = () => {
+  const version = task
+  if (current)
+    void copyText(shareUrl(location.href, { ...view, ...current }), () => {
+      if (version === task) notify('Link copied', true)
+    })
+}
+button('info').onclick = () => el<HTMLDialogElement>('#about').showModal()
+const publicProject = import.meta.env.VITE_PUBLIC_SOURCE_URL
+if (typeof publicProject === 'string' && /^https:\/\/github\.com\/[\w-]+\/[\w.-]+$/.test(publicProject)) {
+  const a = el<HTMLAnchorElement>('#source-code')
+  a.href = publicProject
+  a.hidden = false
+}
+for (const modal of document.querySelectorAll('dialog')) {
+  modal.querySelector('[data-close]')?.addEventListener('click', () => modal.close())
+  modal.addEventListener('click', (e) => {
+    if (e.target !== modal) return
+    const r = modal.getBoundingClientRect()
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) modal.close()
+  })
+}
+button('fullscreen').hidden = !document.fullscreenEnabled
+button('fullscreen').onclick = async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen()
     else await document.documentElement.requestFullscreen()
   } catch {
-    status.textContent = 'Fullscreen is unavailable in this browser.'
+    notify('Fullscreen is unavailable in this browser.', true)
   }
 }
-document.onfullscreenchange = () => {
-  el('#fullscreen').replaceChildren(createElement(document.fullscreenElement ? Minimize : Maximize))
-}
+document.onfullscreenchange = () =>
+  button('fullscreen').replaceChildren(createElement(document.fullscreenElement ? Minimize : Maximize))
 
-function loop(now: number) {
-  if (scene && (dirty || running)) {
-    if (running) {
-      if (!frames) start = now
-      if (last) time += Math.min(0.08, (now - last) / 1000)
-      last = now
-      frames++
-      if (now - start >= 1000) {
-        el('#fps').textContent = Math.round(((frames - 1) * 1000) / (now - start)) + ' FPS'
-        frames = 0
-      }
-    }
-    scene.draw(time, selected >= 0 ? selected : hovered)
-    dirty = false
-  }
-  requestAnimationFrame(loop)
-}
-new ResizeObserver(rebuild).observe(canvas)
-playback(running)
-void load()
-requestAnimationFrame(loop)
+initStudio()
+button('export').onclick = () => openStudio(universe.options())
+if (start) void load(start)
