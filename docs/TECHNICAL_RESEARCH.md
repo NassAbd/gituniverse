@@ -4,7 +4,7 @@
 
 ## Public GitHub data
 
-**Observed on 27 December 2026 UTC.** Four profiles and 141 repositories fit into 48,384 bytes of uncompressed JSON after projection. This is the size of the saved fixtures. The live REST responses include substantially more fields. Every list count agreed with the corresponding profile's `public_repos`. These are snapshots and will drift.
+**Observed on 27 December 2026 UTC.** Four profiles and 141 repositories fit into 48,384 bytes of uncompressed JSON after projection. This was the size of the original captures. The [curated demo fields](DATA.md#bundled-demos) have since changed. The live REST responses include substantially more fields. Every list count agreed with the corresponding profile's `public_repos`. These are snapshots and will drift.
 
 | Public profile | Fixture | Repos | List pages | Null language | Archived | Forks |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
