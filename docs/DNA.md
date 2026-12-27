@@ -13,7 +13,7 @@ The eight families also shared four [maps](ASSET_LICENSES.md). Earth supplied te
 | GitHub field | Visible effect |
 |---|---|
 | Account ID | Seeds the star and sky independently of the login. |
-| Repository ID | Keeps the Run 01 family rule and anchors the decorative parameters below. The full ID disambiguates possible hash collisions. |
+| Repository ID | Keeps the Run 01 family rule and anchors the decorative parameters below. The full ID distinguishes records when sorting. The 32-bit seed can repeat, so distinct IDs can share decorative traits. |
 | Primary language | Retains the HTML exception. A language hash nudges color by up to 12° in the color renderers. No language means zero nudge. A subtle tint leaves room for variation among projects in the same language. Atlas uses a limited set of printing inks. |
 | Reported repository size | `min(1, log10(1 + size) / 6)` controls relative disc radius, with a minimum visible size and a cap. This measures neither lines of code nor effort. |
 | Stars | Determines the sample and orbital order when Most starred is selected. A new star can move a world while leaving its rings and terrain intact. |

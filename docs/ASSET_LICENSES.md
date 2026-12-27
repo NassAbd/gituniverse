@@ -34,6 +34,10 @@ The orbit mark, pixel tab glyph, identicons, palettes, noise fields, stellar sur
 
 ## Public metadata
 
-The [four fixtures](TECHNICAL_RESEARCH.md#public-github-data) are reduced responses from GitHub REST. Each project retains its canonical GitHub link. The private Run 02 build still bundles all four for its labeled demos. Live data is requested directly from GitHub and cached locally. No avatars, README files, private records, project code or GitHub logo files were imported.
+The [four fixtures](TECHNICAL_RESEARCH.md#public-github-data) are reduced responses from GitHub REST. Each project retains its canonical GitHub link. The deployed static site distributes all four JSON files as labeled demos. Anyone who can access the site can read those files. Live data is requested directly from GitHub and cached locally. No avatars, README files, private records, project code or GitHub logo files were imported.
 
-Descriptions are user-authored text. Public visibility does not grant a blanket license to redistribute other people's content. Before any public release, review the demo records and screenshots for redistribution, remove descriptions where permission is unclear and check [GitHub's API terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#h-api-terms). Keep license notices, map source credits and applicable restrictions with the release.
+Of the 141 repository records, 121 contain a description. These include user-authored text from other accounts. Public visibility alone does not establish redistribution permission. The owner should review the descriptions already served by the site and any captions or screenshots that reproduce them, obtain any necessary permission or replace the text, and consider earlier revisions before opening the source. [GitHub user-generated content terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#d-user-generated-content) · [API terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#h-api-terms)
+
+## Project code and gallery
+
+The owner has not chosen a license for the original application code. Any future code license should state its scope and preserve the separate map credits, font and icon notices, and third-party data conditions above. The [four-style gallery](gallery/README.md) shows the deployed application. Its Realism image incorporates the credited maps.
