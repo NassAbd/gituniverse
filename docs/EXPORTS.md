@@ -2,6 +2,8 @@
 
 The PNG is a time-zero view of the selected repositories. The live animation can move on without changing the saved frame. A share link may draw a different view if GitHub data has changed.
 
+The production URL and all shared query strings use the same static Open Graph and X card image. To share artwork for one particular username, download its PNG from Export Studio.
+
 ## Formats and placement
 
 Reviewed against platform guidance on 27 December 2026. **Preview guides are estimates** except for the documented potential X crop. Account settings, viewport, upload adjustments and platform changes can affect placement. Check the destination preview before publishing.

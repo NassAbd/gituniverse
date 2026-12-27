@@ -2,6 +2,19 @@
 
 [GitHub transport](../src/github.ts) and [profile storage](../src/profiles.ts) share a small validated metadata model. A demonstration snapshot is a separate local JSON file. The profile cache contains only results from real searches and refreshes.
 
+## Bundled demos
+
+The four curated snapshots cover an empty account, a small account, the owner’s portfolio and a dense system. Keeping the original IDs makes the gallery and historical visual comparisons reproducible. Opening a demo reads a static file. A submitted live search reads GitHub and can show newer or more complete information.
+
+| Snapshot fields | Consumers |
+| --- | --- |
+| Account ID, login, public repository count | Seed the star, identify and navigate the demo, validate the fixture count, label the view and exports. |
+| Repository ID, language, size, stars, forks, archived flag | Generate, color, size and rank planets. The inspector displays language, counts and status. |
+| Name, canonical URL, fork flag, creation and push dates | Label and sort the view, navigate to the project, distinguish forks and show dates. Exported labels and statistics use the selected subset. |
+| Description | Inspector text only. All 104 nonempty descriptions from third-party accounts were removed. The 17 remaining descriptions belong to non-fork projects on the owner's account. |
+
+The snapshot test checks that third-party and fork descriptions are empty. The fixture refresh script applies the same rule before writing. Review owner text on every refresh. Synthetic records exercise long descriptions in browser tests. Live responses may include descriptions and metadata-update dates. Neither is required to reproduce the artwork.
+
 ## Requests
 
 - Search accepts a username, an @handle or a single GitHub profile URL. It trims surrounding whitespace, strips the optional URL or @ prefix and checks for a conventional personal GitHub handle of at most 39 letters, digits and internal single hyphens. The client always constructs the API path itself. It sends no credentials or referrer.

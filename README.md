@@ -2,11 +2,13 @@
 
 Your GitHub profile is the star. Your repositories are the planets.
 
-[Explore the live demo](https://gituniverse-nine.vercel.app) · [View all four styles](docs/gallery/README.md)
+[Explore the live demo](https://gituniverse-nine.vercel.app) · [View all four styles](docs/gallery/README.md) · [Architecture](docs/ARCHITECTURE.md)
 
 ![Eight repository planets orbit NassAbd in the Realism view. Their labels identify the GitHub projects.](docs/gallery/realism.jpg)
 
 Enter a public GitHub username to explore its repositories as a solar system, or start with one of four bundled demos. Select a planet to inspect its project, share the view with a link, or turn the system into a banner, profile card or wallpaper.
+
+No sign-up or token is required. Public GitHub data is processed in your browser, where you can reopen or clear saved profiles. The app includes no tracking scripts.
 
 ## Reading a universe
 
@@ -30,7 +32,7 @@ npm ci
 npm run dev
 ```
 
-Open the address Vite prints. The demos work with bundled data. Live lookups use GitHub’s public REST API directly from the browser and require no account or API key. To preview the static site locally, run `npm run build` followed by `npm run preview`.
+Open the address Vite prints. The demos work with bundled data. To preview the static site locally, run `npm run build` followed by `npm run preview`.
 
 ## Verification
 
@@ -41,7 +43,7 @@ npm test
 npm run build
 ```
 
-With Google Chrome installed, run the browser checks against that build. They exercise desktop and mobile interactions with simulated API responses and download PNGs in every style and format.
+GitHub Actions runs these checks on pull requests to `main` and pushes to `main`. With Google Chrome installed, run the browser checks against that build. They exercise desktop and mobile interactions with simulated API responses and download PNGs in every style and format.
 
 ```sh
 npm run test:browser

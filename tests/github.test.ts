@@ -30,6 +30,8 @@ test('recorded snapshots parse offline and cover the comparison cases', async ()
   assert.equal((await load('zero')).length, 0)
   assert.ok(few.length > 0 && few.length < primary.length)
   assert.ok(many.length > 100)
+  const thirdParty = [...few, ...many, ...primary.filter((row) => row.fork)]
+  assert.ok(thirdParty.every((row) => row.description === null), 'Exclude third-party descriptions from demos')
   const all = [...primary, ...few, ...many]
   assert.ok(all.some((row) => row.language === null))
   assert.ok(all.some((row) => row.fork))

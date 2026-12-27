@@ -75,7 +75,7 @@ export function viewer(pref: Preferences, warn: (message: string) => void) {
     el('#description').textContent = [
       repo.fork && 'Fork',
       repo.archived && 'Archived',
-      repo.description || 'No description provided.',
+      repo.description || 'No description available.',
     ]
       .filter(Boolean)
       .join(' · ')
