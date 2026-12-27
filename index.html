@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>GitUniverse · Visual Lab</title>
+    <link rel="icon" href="./orbit.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./src/style.css">
+    <script type="module" src="./src/main.ts"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img width="39" height="39" src="./orbit.svg" alt="">GitUniverse<span>Lab</span></div>
+      <nav aria-label="Art direction">
+        <button data-style="realism"><i data-lucide="orbit"></i>Realism</button>
+        <button data-style="pixel"><svg viewBox="0 0 18 18" aria-hidden="true" fill="currentColor"><path d="M1 1h5v5H1zM7 1h4v5H7zM1 7h5v4H1zM7 7h4v4H7zM12 7h5v4h-5zM7 12h4v5H7zM12 12h5v5h-5z"/></svg>Pixel art</button>
+        <button data-style="atlas"><i data-lucide="compass"></i>Atlas</button>
+        <button data-style="illustrated"><i data-lucide="paintbrush"></i>Illustrated</button>
+      </nav>
+      <button id="export" disabled><i data-lucide="download"></i>Export PNG</button>
+    </header>
+    <main>
+      <canvas id="view" tabindex="0" aria-label="Repository solar system. Use left and right arrows to inspect each visible planet, Escape to close, and space to pause."></canvas>
+      <div id="profile" class="glass">
+        <canvas id="avatar" width="70" height="70" aria-hidden="true"></canvas>
+        <div><strong id="login">NassAbd</strong><span id="total">Loading…</span></div>
+        <i data-lucide="chevron-down"></i>
+        <select id="fixture" aria-label="GitHub profile">
+          <option value="nassabd">NassAbd</option>
+          <option value="few">octocat</option>
+          <option value="zero">ghost</option>
+          <option value="many">defunkt</option>
+        </select>
+      </div>
+      <div id="monitor"><span></span><output id="fps" aria-live="off">— FPS</output></div>
+      <div id="status" role="status">Building system…</div>
+      <aside class="glass" hidden aria-label="Repository inspector">
+        <div class="top"><span id="number"></span><button id="close" aria-label="Close inspector"><i data-lucide="x"></i></button></div>
+        <canvas width="360" height="214" id="detail"></canvas>
+        <h2></h2>
+        <div class="meta"><span id="language"></span><i data-lucide="star"></i><span id="stars"></span><i data-lucide="git-fork"></i><span id="forks"></span></div>
+        <p id="description"></p>
+        <div class="bottom">
+          <a target="_blank" rel="noopener noreferrer">View on GitHub<i data-lucide="arrow-up-right"></i></a>
+          <button id="prev" aria-label="Previous planet"><i data-lucide="chevron-left"></i></button>
+          <button id="next" aria-label="Next planet"><i data-lucide="chevron-right"></i></button>
+        </div>
+      </aside>
+      <div class="controls glass">
+        <button id="playback" aria-label="Pause"><i data-lucide="pause"></i></button>
+        <button id="reset" title="Reset to first frame" aria-label="Reset to first frame"><i data-lucide="rotate-ccw"></i></button>
+        <span class="divider"></span>
+        <label for="count">Planets</label>
+        <input aria-label="Planet count" type="range" min="0" max="26" value="8" id="count">
+        <output for="count" id="amount">8</output>
+        <span class="divider"></span>
+        <button id="orbits" aria-label="Orbits" aria-pressed="true" title="Toggle orbits"><i data-lucide="orbit"></i><span>Orbits</span></button>
+        <button id="labels" aria-label="Labels" aria-pressed="true" title="Toggle labels"><i data-lucide="tags"></i><span>Labels</span></button>
+      </div>
+      <div id="hint"><i data-lucide="mouse-pointer-2"></i>Select a planet</div>
+      <button id="fullscreen" class="glass" title="Toggle fullscreen" aria-label="Toggle fullscreen"><i data-lucide="maximize"></i></button>
+      <span id="credit" hidden>Maps · NASA / ESA / USGS</span>
+    </main>
+  </body>
+</html>
