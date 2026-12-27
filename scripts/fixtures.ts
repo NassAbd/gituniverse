@@ -18,6 +18,10 @@ for (const [file, login] of Object.entries(profiles)) {
       `Count mismatch for ${login}. Check pagination and profile changes before replacing the fixture.`,
     )
   }
+  // These snapshots ship with the static site. Review owner text before committing a refresh.
+  for (const repo of fixture.repos) {
+    if (login !== 'NassAbd' || repo.fork) repo.description = null
+  }
   console.log(`${login} • ${fixture.repos.length} repositories`)
   await writeFile(new URL(`${file}.json`, directory), JSON.stringify(fixture, null, 2) + '\n')
 }
