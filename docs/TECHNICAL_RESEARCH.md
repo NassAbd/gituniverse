@@ -1,5 +1,7 @@
 # GitUniverse technical research · Run 01
 
+> **Run 02 update.** This is the original experiment log, including historical commands, mappings and timing. The [current report](RUN_02.md) covers the integrated browser app. See [anonymous requests and local storage](DATA.md), [Planet DNA](DNA.md), [adaptive export](EXPORTS.md) and [current measurements](run-02/performance.json). Use the [current commands](../README.md#verification) for the MVP.
+
 ## Public GitHub data
 
 **Observed on 27 December 2026 UTC.** Four profiles and 141 repositories fit into 48,384 bytes of uncompressed JSON after projection. This is the size of the saved fixtures. The live REST responses include substantially more fields. Every list count agreed with the corresponding profile's `public_repos`. These are snapshots and will drift.

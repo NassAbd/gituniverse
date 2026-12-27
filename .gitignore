@@ -13,4 +13,4 @@ dist/
 coverage/
 playwright-report/
 test-results/
-docs/run-02/exports/*.png
+docs/run-02/exports/*-4k.png

@@ -1,5 +1,7 @@
 # Run 01 · Choosing an MVP direction
 
+> **Owner decision for Run 02.** All four styles are in the [MVP](RUN_02.md). The scores and single-style recommendation below record the earlier experiment.
+
 **Recommendation** · Try premium pixel art with Canvas 2D for a two-evening MVP. The strongest single still is realism. Pixel art wins the full brief because it gives small worlds a distinct silhouette, a consistent color language and room for seeded variation without downloading, recoloring or crediting a texture library. The recommendation is provisional.
 
 ## Compare the same eight repositories

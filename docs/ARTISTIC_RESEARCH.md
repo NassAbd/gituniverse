@@ -1,5 +1,7 @@
 # Four ways to draw the same repository
 
+> **Run 02 update.** The owner retained all four styles. Each uses the existing Canvas 2D compositor and [shared planetary traits](DNA.md). Compare [current results](RUN_02.md#visual-review) or read the original visual research below.
+
 The hard test is a small planet. At 32 pixels across, can you distinguish two repositories in the same language, find the lit side and still see the selection mark? At 160 pixels, does a closer look reveal something new? Test both sizes in a still image before judging animation. A shareable PNG has to stand on its own.
 
 The links below support **source findings**. The recipes, time estimates and device budgets are **design proposals** for one developer working from a shared layout, inspector and data model. See [technical experiments](TECHNICAL_RESEARCH.md), [comparison](COMPARISON.md) and [the inventory of shipped assets](ASSET_LICENSES.md) for the actual run.
