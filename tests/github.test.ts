@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
-import { fetchFixture, parseFixture, type Repo } from '../src/github.ts'
+import { fetchFixture, fetchPublicProfile, normalizeLogin, parseFixture, type Repo } from '../src/github.ts'
 
 const user = { id: 21, login: 'sample', public_repos: 1 }
 const repo: Repo = {
@@ -134,4 +134,127 @@ test('explains inaccessible profiles, throttling and upstream failures without r
     )
     assert.equal(calls, 1)
   }
+})
+
+test('normalize a username or profile URL without reaching the network', () => {
+  for (const input of [
+    ' Joe-1 ',
+    '@Joe-1',
+    'github.com/Joe-1',
+    'https://www.GITHUB.com/Joe-1/?tab=repositories#readme',
+  ]) {
+    assert.equal(normalizeLogin(input), 'Joe-1')
+  }
+  for (const input of [
+    '',
+    'a/b',
+    'user 1',
+    '-bad',
+    'bad-',
+    'a--b',
+    'a'.repeat(40),
+    'https://api.github.com/name',
+    'https://github.com.evil.example/user',
+    'https://github.com/user/repo',
+    'https://github.com/../valid',
+    'https://name@github.com/user',
+    'javascript:example',
+    'https://github.com/',
+  ]) {
+    assert.throws(() => normalizeLogin(input), /username/i)
+  }
+})
+
+test('accepts absent optional metadata and GitHub timestamps, validates dates and privacy', () => {
+  const created_at = '2025-03-19T13:02:21Z'
+  const fixture = parseFixture({
+    user,
+    repos: [{ ...repo, description: undefined, language: undefined, created_at, updated_at: null }],
+  })
+  assert.deepEqual(fixture.repos[0], { ...repo, created_at, updated_at: null })
+  for (const patch of [{ created_at: 'yesterday' }, { updated_at: 3 }, { private: 'true' }]) {
+    assert.throws(() => parseFixture({ user, repos: [{ ...repo, ...patch }] }))
+  }
+})
+
+test('stops at three pages of 100 and reports the truncation', async () => {
+  let calls = 0
+  const result = await fetchPublicProfile('sample', {
+    get: async (url, options) => {
+      assert.equal(options.credentials, 'omit')
+      assert.equal(options.referrerPolicy, 'no-referrer')
+      assert.equal(new Headers(options.headers).has('Authorization'), false)
+      const page = calls++
+      if (page === 0) return Response.json({ ...user, public_repos: 401 })
+      assert.match(url, /per_page=100/)
+      const records = Array.from({ length: 100 }, (_, i) => {
+        const id = page * 100 + i
+        return { ...repo, id, name: 'repo' + id, html_url: 'https://github.com/sample/repo' + id }
+      })
+      return Response.json(records, {
+        headers: {
+          Link:
+            '<https://api.github.com/user/21/repos?type=owner&per_page=100&page=' +
+            (page + 1) +
+            '>; rel="next"',
+        },
+      })
+    },
+  })
+  assert.equal(calls, 4)
+  assert.equal(result.fixture.repos.length, 300)
+  assert.equal(result.truncated, true)
+})
+
+test('returns validated pages on interrupted pagination and rejects unrelated profile data', async () => {
+  const first = () =>
+    Response.json([repo], { headers: { Link: '<https://api.github.com/user/21/repos?page=2>; rel="next"' } })
+  for (const last of [Response.json([repo]), Response.json({}), new Response(null, { status: 503 })]) {
+    const queue = [Response.json({ ...user, public_repos: 2 }), first(), last]
+    const result = await fetchPublicProfile(user.login, { get: async () => queue.shift()! })
+    assert.ok(result.interruption)
+    assert.deepEqual(result.fixture.repos, [repo])
+  }
+  await assert.rejects(fetchPublicProfile('other', { get: async () => Response.json(user) }), /profile/i)
+})
+
+test('honors quota even when a successful profile call consumed the final request', async () => {
+  let calls = 0
+  await assert.rejects(
+    fetchPublicProfile('sample', {
+      now: () => 1_000,
+      get: async () => {
+        calls++
+        return Response.json(user, {
+          headers: { 'X-RateLimit-Limit': '60', 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '3600' },
+        })
+      },
+    }),
+    /quota/i,
+  )
+  assert.equal(calls, 1)
+})
+
+test('rejects non-public visibility even when a private flag is missing', () => {
+  for (const visibility of ['private', 'internal']) {
+    assert.throws(() => parseFixture({ user, repos: [{ ...repo, visibility }] }))
+  }
+})
+
+test('honors whichever of the two supplied wait bounds expires later', async () => {
+  await assert.rejects(
+    fetchPublicProfile('sample', {
+      now: () => 1_000,
+      get: async () =>
+        new Response(null, {
+          status: 403,
+          headers: {
+            'Retry-After': '60',
+            'X-RateLimit-Remaining': '0',
+            'X-RateLimit-Reset': '90',
+          },
+        }),
+    }),
+    /00:01:30 UTC/,
+  )
 })

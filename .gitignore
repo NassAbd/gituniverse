@@ -2,3 +2,15 @@ node_modules/
 dist/
 .DS_Store
 .cache/
+.env
+.env.*
+!.env.example
+*.local
+*.log
+.npmrc
+.idea/
+.vscode/
+coverage/
+playwright-report/
+test-results/
+docs/run-02/exports/*.png
