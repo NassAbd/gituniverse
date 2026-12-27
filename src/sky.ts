@@ -183,7 +183,7 @@ function star(ctx: Context, frame: Frame, seed: number, style: Style) {
 let backdrop: { key: string; canvas: HTMLCanvasElement } | undefined
 
 export function releaseSky() {
-  if (backdrop) backdrop.canvas.width = 0
+  // Active scenes may still hold this shared sky when Studio changes format.
   backdrop = undefined
 }
 
@@ -195,19 +195,21 @@ export function background(
   seed: number,
   frame: Frame,
   orbits: boolean,
+  movable = false,
 ) {
-  const key = [w, h, dpr, style, seed, frame.x, frame.y, frame.sun].join('/')
+  const key = [w, h, dpr, style, seed, frame.x, frame.y, frame.sun, movable].join('/')
   if (backdrop?.key !== key) {
     releaseSky()
     const base = surface(w * dpr, h * dpr)
     base.scale(dpr, dpr)
     sky(base, w, h, style, seed)
-    star(base, frame, seed, style)
+    if (!movable) star(base, frame, seed, style)
     backdrop = { key, canvas: base.canvas }
   }
   const ctx = surface(w * dpr, h * dpr)
-  ctx.drawImage(backdrop.canvas, 0, 0)
+  if (!movable) ctx.drawImage(backdrop.canvas, 0, 0)
   ctx.scale(dpr, dpr)
+  if (movable) star(ctx, frame, seed, style)
   const atlas = style === 'atlas',
     pixel = style === 'pixel'
   ctx.save()
@@ -249,5 +251,5 @@ export function background(
     }
   }
   ctx.restore()
-  return ctx.canvas
+  return { space: movable ? backdrop.canvas : undefined, system: ctx.canvas }
 }

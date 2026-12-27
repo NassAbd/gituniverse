@@ -41,8 +41,18 @@ test('untrusted links never choose a path or inject preferences', () => {
       new URLSearchParams('user=abc&orbits=false&sort=constructor&labels=2&style=bogus&count=' + count),
     )
     assert.equal(view.count, 8)
-    assert.equal(view.sort, 'stars')
+    assert.equal(view.sort, 'updated')
     assert.equal(view.style, 'realism')
     assert.ok(view.labels && view.orbits)
   }
+})
+
+test('valid shared orders override the local preference while new sessions use latest push', () => {
+  for (const sort of ['updated', 'stars', 'newest', 'oldest', 'size', 'forks', 'name']) {
+    const view = parseLink(new URLSearchParams('user=owner&sort=' + sort), 'name')
+    assert.equal(view.sort, sort)
+    assert.deepEqual(parseLink(new URL(shareUrl('https://host.test/', view)).searchParams), view)
+  }
+  assert.equal(parseLink(new URLSearchParams(), 'size').sort, 'size')
+  assert.equal(parseLink(new URLSearchParams('sort=bogus'), 'invalid').sort, 'updated')
 })

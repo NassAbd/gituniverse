@@ -1,3 +1,4 @@
+import { popup } from './menu.ts'
 import {
   ArrowDownWideNarrow,
   ArrowRight,
@@ -110,7 +111,13 @@ button('dismiss').onclick = cancel
 
 let start: ReturnType<typeof parseLink> | undefined
 try {
-  start = parseLink(new URLSearchParams(location.search))
+  let saved: string | null = null
+  try {
+    saved = localStorage.getItem('gituniverse:sort')
+  } catch {
+    /* Storage is optional. */
+  }
+  start = parseLink(new URLSearchParams(location.search), saved)
 } catch {
   notify('Invalid profile link. Enter a GitHub username or choose a demo.')
 }
@@ -134,10 +141,11 @@ function avatar(canvas: HTMLCanvasElement, seed: number) {
     }
 }
 
-function toggleMenu(show: boolean) {
-  menu.hidden = !show
-  button('profile').setAttribute('aria-expanded', String(show))
-  if (!show) return
+function fillHistory() {
+  for (const row of menu.querySelectorAll<HTMLButtonElement>('[data-demo]')) {
+    row.setAttribute('role', 'menuitemradio')
+    row.setAttribute('aria-checked', String(row.dataset.demo === current?.demo))
+  }
   const saved = profiles.history()
   const recent = el('#recent')
   recent.replaceChildren()
@@ -148,6 +156,8 @@ function toggleMenu(show: boolean) {
     const row = document.createElement('button')
     const stamp = document.createElement('small')
     stamp.textContent = (entry.source === 'stale' ? 'Stale' : 'Saved') + ' · ' + displayTime(entry.fetchedAt)
+    row.setAttribute('role', 'menuitemradio')
+    row.setAttribute('aria-checked', String(!current?.demo && current?.login === login))
     row.append(login, stamp)
     row.onclick = () => void load({ login }, 'cached')
     recent.append(row)
@@ -170,7 +180,7 @@ async function load(target: Target, mode: 'normal' | 'refresh' | 'cached' = 'nor
   const request = ++task
   const submitted = query.value
   const isCurrent = () => request === task
-  toggleMenu(false)
+  profileMenu.close(true)
   const { login, demo } = target
   loading(true)
   notify('Loading ' + login + '…')
@@ -245,30 +255,20 @@ el('#search').onsubmit = (e) => {
     notify('Enter a GitHub username or profile URL, such as github.com/octocat.')
   }
 }
-button('profile').onclick = () => toggleMenu(!!menu.hidden)
+for (const id of ['clear', 'refresh']) button(id).setAttribute('role', 'menuitem')
+const profileMenu = popup(button('profile'), menu, fillHistory)
 button('clear').onclick = () => {
   cancel()
   profiles.clear()
-  toggleMenu(true)
-  button('profile').focus()
+  fillHistory()
+  menu.querySelector<HTMLButtonElement>('[data-demo]')?.focus()
   notify('Local history and saved data cleared.', true)
 }
 button('refresh').onclick = () => {
   if (current) void load({ login: current.login }, 'refresh')
 }
-document.addEventListener('pointerdown', (e) => {
-  if (!menu.hidden && e.target instanceof Element && !e.target.closest('.profiles')) toggleMenu(false)
-})
-document.addEventListener('focusin', (e) => {
-  if (!menu.hidden && e.target instanceof Element && !e.target.closest('.profiles')) toggleMenu(false)
-})
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return
-  if (!menu.hidden) {
-    e.stopPropagation()
-    toggleMenu(false)
-    button('profile').focus()
-  } else if (pending) cancel()
+  if (e.key === 'Escape' && pending && !document.querySelector('dialog[open],:popover-open')) cancel()
 })
 
 button('share').onclick = () => {

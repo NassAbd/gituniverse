@@ -16,8 +16,8 @@ The eight families also shared four [maps](ASSET_LICENSES.md). Earth supplied te
 | Repository ID | Keeps the Run 01 family rule and anchors the decorative parameters below. The full ID disambiguates possible hash collisions. |
 | Primary language | Retains the HTML exception. A language hash nudges color by up to 12° in the color renderers. No language means zero nudge. A subtle tint leaves room for variation among projects in the same language. Atlas uses a limited set of printing inks. |
 | Reported repository size | `min(1, log10(1 + size) / 6)` controls relative disc radius, with a minimum visible size and a cap. This measures neither lines of code nor effort. |
-| Stars | Determines the default sample and orbital order, descending. A new star can move a world while leaving its rings and terrain intact. |
-| Creation and update dates | Optional oldest-created or latest-updated order. Missing dates come last. Ties use default order, then descending fork count, ascending seed and numeric ID. |
+| Stars | Determines the sample and orbital order when Most starred is selected. A new star can move a world while leaving its rings and terrain intact. |
+| Creation and push dates | Latest push determines the default order. Creation dates support newest and oldest first. Unknown dates come last, with numeric repository ID breaking ties. |
 | Received forks | Zero, one or two moons, capped at two. Exact counts remain available in inspection. |
 | Archived and fork flags | Archived worlds have muted colors or a subdued atlas ink. Inspection identifies a fork of another repository separately from its own fork count. |
 

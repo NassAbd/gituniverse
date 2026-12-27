@@ -258,3 +258,26 @@ test('honors whichever of the two supplied wait bounds expires later', async () 
     /00:01:30 UTC/,
   )
 })
+
+test('push timestamps survive normalization separately from metadata update time', () => {
+  const text = '2023-02-14T01:02:03Z'
+  const fixture = {
+    user: { id: 42, login: 'tester', public_repos: 1 },
+    repos: [
+      {
+        name: 'example',
+        html_url: 'https://github.com/tester/example',
+        id: 10,
+        size: 0,
+        archived: false,
+        fork: false,
+        stargazers_count: 0,
+        forks_count: 0,
+        pushed_at: text,
+        updated_at: '2025-01-01T00:00:00Z',
+      },
+    ],
+  }
+  assert.equal(parseFixture(fixture).repos[0].pushed_at, text)
+  assert.throws(() => parseFixture({ ...fixture, repos: [{ ...fixture.repos[0], pushed_at: 'invalid' }] }))
+})

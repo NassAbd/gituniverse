@@ -1,3 +1,4 @@
+import { selectChoice } from './select.ts'
 import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -62,7 +63,7 @@ try {
   }
 
   for (const preset of presets) {
-    await page.selectOption('#format', preset.id)
+    await selectChoice(page, 'format', preset.id)
     if (preset.id === 'readme') {
       await page.waitForSelector('#download:enabled')
       await page.click('#markdown')

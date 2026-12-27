@@ -1,3 +1,4 @@
+import { selectChoice } from './select.ts'
 import assert from 'node:assert/strict'
 import { chromium, firefox, webkit } from 'playwright'
 import { preview } from 'vite'
@@ -123,7 +124,7 @@ try {
       await shot(mode)
     }
     await style('realism')
-    const sample = makeSystem(parseFixture(raw)).planets.slice(0, 8)
+    const sample = makeSystem(parseFixture(raw), 'updated').planets.slice(0, 8)
     const { x, y } = position(layout(1440, 820, sample), 0, 0)
     await page.locator('#view').click({ position: { x, y } })
     assert.equal(await page.textContent('aside h2'), sample[0].repo.name)
@@ -211,7 +212,7 @@ try {
     assert.equal(await page.inputValue('#query'), 'another-search')
     assert.equal(await page.textContent('#source'), 'Live')
     assert.equal(calls.length, 2)
-    await page.selectOption('#sort', 'oldest')
+    await selectChoice(page, 'sort', 'oldest')
     await page.click('#view')
     await page.keyboard.press('ArrowRight')
     assert.match((await page.textContent('#dates')) ?? '', /Created/)
@@ -228,7 +229,7 @@ try {
       await wait()
       assert.equal(await page.textContent('#source'), 'Saved')
       assert.equal(await page.getAttribute('#labels', 'aria-pressed'), 'false')
-      assert.equal(await page.inputValue('#sort'), 'oldest')
+      assert.equal(await page.locator('#sort').evaluate((b) => (b as HTMLButtonElement).value), 'oldest')
       assert.equal(await page.getAttribute('main', 'data-theme'), 'atlas')
     }
     await submit('OCTOCAT')
@@ -278,7 +279,7 @@ try {
     await page.click('#export')
     await page.waitForSelector('#download:enabled')
     await shot('studio')
-    await page.selectOption('#format', 'linkedin')
+    await selectChoice(page, 'format', 'linkedin')
     await page.waitForSelector('#download:enabled')
     await shot('studio-guides')
     await page.keyboard.press('Escape')
@@ -361,7 +362,7 @@ try {
       assert.equal(await phone.inputValue('#count'), String(raw.repos.length))
       await phone.tap('#close')
       await phone.tap('#export')
-      await phone.selectOption('#format', 'mobile')
+      await selectChoice(phone, 'format', 'mobile')
       await phone.waitForSelector('#download:enabled')
       assert.equal(
         await phone.locator('#art').evaluate((canvas) => (canvas as HTMLCanvasElement).height),

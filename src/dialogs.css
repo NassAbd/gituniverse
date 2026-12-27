@@ -425,3 +425,198 @@ dialog a {
     padding-block: 7px;
   }
 }
+
+/* Shared profile, sort and export popovers live in the browser's top layer. */
+.choice-panel,
+#history.choice-panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  box-sizing: border-box;
+  width: min(268px, calc(100vw - 14px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #444551;
+  border-radius: 13px;
+  background: #12151f;
+  color: var(--text);
+  box-shadow: 0 12px 40px #0008;
+  font:
+    500 13px Inter,
+    sans-serif;
+}
+#history.choice-panel {
+  width: min(314px, calc(100vw - 14px));
+  padding: 14px;
+}
+.choice-panel [role='option'],
+#history [role='menuitemradio'] {
+  width: 100%;
+  min-height: 40px;
+  height: auto;
+  justify-content: flex-start;
+  text-align: left;
+  font: inherit;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 8px;
+}
+.choice-panel small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.choice-panel button:is(:hover, :focus-visible) {
+  background: #242734;
+}
+.choice-panel button:focus-visible {
+  outline-offset: -2px;
+}
+.choice-panel [aria-selected='true'],
+#history button[aria-checked='true'] {
+  color: var(--accent);
+  background: #352a24;
+}
+.choice-panel :is([aria-selected='true'], [aria-checked='true'])::after {
+  content: '✓';
+  margin-left: auto;
+  color: var(--accent);
+}
+.choice-panel button:disabled {
+  opacity: 0.45;
+}
+#format {
+  display: flex;
+  justify-content: space-between;
+  text-align: left;
+  height: auto;
+  min-height: 40px;
+}
+#format svg {
+  width: 15px;
+}
+#sort {
+  color: var(--text);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .choice-panel:popover-open {
+    animation: menu-in 0.12s ease-out;
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(2px);
+    }
+  }
+}
+
+/* Footer and artwork keep fixed tracks. Only the text region scrolls. */
+main aside.glass {
+  left: auto;
+  right: var(--inset);
+  top: 48%;
+  bottom: auto;
+  transform: translateY(-50%);
+  display: grid;
+  width: min(306px, 40vw);
+  height: min(440px, calc(100% - 160px));
+  max-height: none;
+  grid-template-rows: 36px minmax(0, 1.35fr) 48px 25px minmax(0, 1fr) 54px;
+  padding: 10px 16px 5px;
+  overflow: hidden;
+  background: #10131efa;
+}
+aside #detail {
+  float: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  margin: 0;
+}
+main aside h2 {
+  align-self: center;
+  line-height: 21px;
+  font-size: 18px;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+aside .repo-notes {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  padding-right: 3px;
+}
+aside .repo-notes p {
+  margin: 3px 0 7px;
+}
+aside .bottom {
+  padding: 4px 0;
+  align-items: center;
+}
+aside .bottom button {
+  width: 44px;
+  height: 44px;
+}
+@media (max-width: 580px) and (orientation: portrait) {
+  main aside.glass {
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: 80px;
+    transform: none;
+    width: auto;
+    height: clamp(170px, 30dvh, 245px);
+    grid-template-columns: 80px minmax(0, 1fr);
+    grid-template-rows: 32px 42px 22px minmax(0, 1fr) 51px;
+    column-gap: 9px;
+    padding: 4px 12px;
+  }
+  aside .top,
+  aside .bottom {
+    grid-column: 1/-1;
+  }
+  aside #detail {
+    grid-row: 2/5;
+    grid-column: 1;
+  }
+  aside h2,
+  aside .meta,
+  aside .repo-notes {
+    grid-column: 2;
+  }
+  main:has(aside:not([hidden])) :is(#fullscreen, #browse) {
+    bottom: calc(86px + clamp(170px, 30dvh, 245px));
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  main aside.glass {
+    top: 46px;
+    bottom: 57px;
+    transform: none;
+    height: auto;
+    width: 36vw;
+    padding: 2px 8px;
+    grid-template-columns: 46px minmax(0, 1fr);
+    grid-template-rows: 26px 26px 20px minmax(0, 1fr) 44px;
+    column-gap: 5px;
+  }
+  aside .top,
+  aside .bottom {
+    grid-column: 1/-1;
+  }
+  aside #detail {
+    grid-column: 1;
+    grid-row: 2/5;
+  }
+  main aside h2 {
+    font-size: 14px;
+    line-height: 20px;
+    -webkit-line-clamp: 1;
+  }
+  aside .bottom {
+    padding: 0;
+  }
+}

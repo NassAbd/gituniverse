@@ -60,7 +60,7 @@ export function createScene(canvas: HTMLCanvasElement, options: Options, maps?: 
     small = w < 640
   const planets = system.planets.slice(0, count)
   const frame = artwork?.frame ?? layout(w, h, planets)
-  const sky = background(w, h, dpr, style, system.seed, frame, orbits)
+  const sky = background(w, h, dpr, style, system.seed, frame, orbits, !artwork)
   const sprites: { angle: number; image: Sprite }[] = []
   let bodies: Body[] = []
   const labels = new Map<number, Box>()
@@ -128,7 +128,7 @@ export function createScene(canvas: HTMLCanvasElement, options: Options, maps?: 
     moon(true)
   }
 
-  function drawLabels(focus: number) {
+  function drawLabels(focus: number, panel?: Box) {
     labels.clear()
     if (!options.labels && focus < 0) return
     const size = artwork?.labelSize ?? (small || h < 390 ? 11 : w < 1100 ? 12 : 13)
@@ -138,8 +138,9 @@ export function createScene(canvas: HTMLCanvasElement, options: Options, maps?: 
       w: 2 * b.radius * (planets[i].rings ? planets[i].dna.ring.outer : 1) + 5,
       h: 2 * b.radius + 5,
     }))
-    for (const rect of artwork?.reserved ?? options.exclusions ?? []) {
-      used.push({ ...rect, x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 })
+    const reserved = artwork?.reserved ?? [...(options.exclusions ?? []), ...(panel ? [panel] : [])]
+    for (const rect of reserved) {
+      used.push({ ...rect, x: rect.x + rect.w / 2 - panX, y: rect.y + rect.h / 2 - panY })
     }
     const starLabel = {
       x: frame.x,
@@ -222,17 +223,45 @@ export function createScene(canvas: HTMLCanvasElement, options: Options, maps?: 
     ctx.restore()
   }
 
-  function draw(time: number, focus: number) {
-    ctx.drawImage(sky, 0, 0, w, h)
+  let panX = 0,
+    panY = 0
+  function draw(time: number, focus: number, obstruction?: Box, immediate = false) {
+    if (sky.space) ctx.drawImage(sky.space, 0, 0, w, h)
     bodies = planets.map((_, i) => position(frame, i, time))
+    const body = bodies[focus]
+    let x = 0,
+      y = 0
+    if (body && obstruction) {
+      const clearance = body.radius * (planets[focus].rings ? 2.2 : 1.15) + 12
+      const { x: left, y: top, w: width, h: height } = obstruction
+      if (
+        body.x + clearance > left &&
+        body.x - clearance < left + width &&
+        body.y + clearance > top &&
+        body.y - clearance < top + height
+      ) {
+        if (width > w * 0.7) y = Math.min(0, top - clearance - body.y)
+        else x = Math.min(0, left - clearance - body.x)
+      }
+    }
+    const step = (value: number, target: number) =>
+      immediate || Math.abs(value - target) < 0.6 ? target : value + (target - value) * 0.28
+    panX = step(panX, x)
+    panY = step(panY, y)
+    ctx.save()
+    ctx.translate(panX, panY)
+    ctx.drawImage(sky.system, 0, 0, w, h)
     planets.forEach((p, i) => {
       if (i !== focus) drawBody(p, i, time, false)
     })
     if (focus >= 0) drawBody(planets[focus], focus, time, true)
-    drawLabels(focus)
+    drawLabels(focus, obstruction)
+    ctx.restore()
+    return panX !== x || panY !== y
   }
 
   function hit(point: Point) {
+    point = { x: point.x - panX, y: point.y - panY }
     let best = -1,
       distance = Infinity
     bodies.forEach(({ x, y, radius }, i) => {
@@ -247,6 +276,5 @@ export function createScene(canvas: HTMLCanvasElement, options: Options, maps?: 
     return -1
   }
 
-  const onRight = (index: number) => (bodies[index]?.x ?? position(frame, index, 0).x) > w - 330
-  return { draw, hit, onRight }
+  return { draw, hit }
 }

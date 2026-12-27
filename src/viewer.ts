@@ -4,11 +4,13 @@ import type { Style } from './layout.ts'
 import { makeSystem, type System } from './system.ts'
 import { createScene, preview, type Maps, type Options } from './scene.ts'
 import { button, el, input, progress, textures } from './ui.ts'
-import { orders, type Preferences } from './links.ts'
+import { selection } from './menu.ts'
+import { orders, isSort } from './system.ts'
+import { type Preferences } from './links.ts'
 
 const canvas = el<HTMLCanvasElement>('#view')
 const count = input('count')
-const sort = el<HTMLSelectElement>('#sort')
+const sort = button('sort')
 const play = button('playback')
 const catalog = el<HTMLDialogElement>('#catalog')
 const aside = el('aside')
@@ -41,15 +43,27 @@ export function viewer(pref: Preferences, warn: (message: string) => void) {
     last = 0
   }
 
+  let obstruction: { x: number; y: number; w: number; h: number } | undefined
+  function measureInspector() {
+    if (aside.hidden) {
+      obstruction = undefined
+      return
+    }
+    const view = canvas.getBoundingClientRect(),
+      card = aside.getBoundingClientRect()
+    obstruction = { x: card.x - view.x, y: card.y - view.y, w: card.width, h: card.height }
+  }
+
   function inspect(index: number) {
     selected = index
     aside.hidden = index < 0
+    measureInspector()
     dirty = true
     if (!system || index < 0) return
     const p = system.planets[index]
     const repo = p.repo
-    aside.classList.toggle('left', scene?.onRight(index) ?? false)
-    aside.scrollTop = 0
+    el('.repo-notes').scrollTop = 0
+    el('aside h2').title = repo.name
     el('#number').textContent =
       'PLANET ' + String(index + 1).padStart(2, '0') + ' / ' + String(pref.count).padStart(2, '0')
     el('aside h2').textContent = repo.name
@@ -67,6 +81,7 @@ export function viewer(pref: Preferences, warn: (message: string) => void) {
       .join(' · ')
     el('#dates').textContent = [
       repo.created_at && 'Created ' + fmtDate.format(new Date(repo.created_at)),
+      repo.pushed_at && 'Last push ' + fmtDate.format(new Date(repo.pushed_at)),
       repo.updated_at && 'Updated ' + fmtDate.format(new Date(repo.updated_at)),
     ]
       .filter(Boolean)
@@ -96,7 +111,7 @@ export function viewer(pref: Preferences, warn: (message: string) => void) {
     scene = createScene(canvas, { ...options(), exclusions }, maps)
     scene.draw(time, selected < n ? selected : -1)
     inspect(selected < n ? selected : -1)
-    dirty = false
+    dirty = true
     last = 0
   }
 
@@ -118,24 +133,27 @@ export function viewer(pref: Preferences, warn: (message: string) => void) {
     }
   }
 
-  function chooseOrder() {
-    sort.value = pref.sort
-    el('#order').textContent = orders[pref.sort]
-    sort.parentElement!.title = 'Sorted by ' + orders[pref.sort].toLowerCase()
-    for (const choice of sort.options)
-      choice.disabled =
-        choice.value !== 'stars' &&
-        !fixture?.repos.some((r) => (choice.value === 'oldest' ? r.created_at : r.updated_at))
-  }
-  sort.onchange = () => {
-    if (!fixture || !Object.hasOwn(orders, sort.value)) return
-    const id = system?.planets[selected]?.repo.id
-    pref.sort = sort.value as Preferences['sort']
-    system = makeSystem(fixture, pref.sort)
-    selected = system.planets.findIndex((p) => p.repo.id === id)
-    chooseOrder()
-    rebuild()
-  }
+  const sortMenu = selection(
+    sort,
+    Object.entries(orders).map(([value, label]) => ({
+      value,
+      label,
+      hint: value === 'updated' ? 'Latest push' : undefined,
+    })),
+    (value) => {
+      if (!fixture || !isSort(value)) return
+      const id = system?.planets[selected]?.repo.id
+      pref.sort = value
+      try {
+        localStorage.setItem('gituniverse:sort', value)
+      } catch {
+        /* Optional preference. */
+      }
+      system = makeSystem(fixture, pref.sort)
+      selected = system.planets.findIndex((p) => p.repo.id === id)
+      rebuild()
+    },
+  )
 
   function move(step: number) {
     if (!scene || !pref.count) return
@@ -204,7 +222,13 @@ export function viewer(pref: Preferences, warn: (message: string) => void) {
   window.addEventListener('keydown', (e) => {
     if (document.querySelector('dialog[open]') || !el('#history').hidden) return
     if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return
-    if (e.key === 'Escape') button('close').click()
+    if (
+      document.querySelector(':popover-open') ||
+      (e.target instanceof Element && e.target.closest('[aria-haspopup]'))
+    )
+      return
+    if (selected < 0 && e.target !== canvas && e.target !== document.body) return
+    if (e.key === 'Escape' && selected >= 0) button('close').click()
     if (e.key === 'ArrowLeft') move(-1)
     if (e.key === 'ArrowRight') move(1)
     if (e.code === 'Space' && (e.target === canvas || e.target === document.body)) {
@@ -213,7 +237,10 @@ export function viewer(pref: Preferences, warn: (message: string) => void) {
     }
   })
   const hit = (e: MouseEvent) => scene?.hit({ x: e.offsetX, y: e.offsetY }) ?? -1
-  canvas.onclick = (e) => inspect(hit(e))
+  canvas.onclick = (e) => {
+    inspect(hit(e))
+    canvas.focus({ preventScroll: true })
+  }
   canvas.onpointermove = (e) => {
     if (e.pointerType === 'touch') return
     hovered = hit(e)
@@ -229,8 +256,7 @@ export function viewer(pref: Preferences, warn: (message: string) => void) {
     const moving = running && !document.querySelector('dialog[open]')
     if (scene && (dirty || moving)) {
       if (moving && last) time += Math.min(0.08, (now - last) / 1000)
-      scene.draw(time, selected >= 0 ? selected : hovered)
-      dirty = false
+      dirty = scene.draw(time, selected >= 0 ? selected : hovered, obstruction, reduced.matches)
     }
     last = moving ? now : 0
     requestAnimationFrame(loop)
@@ -263,11 +289,11 @@ export function viewer(pref: Preferences, warn: (message: string) => void) {
       if (fixture && !same) pref.count = 8
       if (!same) time = 0
       fixture = data
-      if (!data.repos.some((r) => r.created_at || r.updated_at)) pref.sort = 'stars'
       system = makeSystem(data, pref.sort)
       selected = system.planets.findIndex((p) => p.repo.id === id)
       pref.count = Math.min(pref.count, system.planets.length)
-      chooseOrder()
+      sort.disabled = false
+      sortMenu.set(pref.sort)
       rebuild()
       return system
     },

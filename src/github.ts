@@ -13,6 +13,7 @@ export type Repo = {
   description: string | null
   size: number
   created_at?: string | null
+  pushed_at?: string | null
   updated_at?: string | null
 }
 
@@ -124,6 +125,7 @@ export function parseFixture(input: unknown): Fixture {
       forks_count: count(row.forks_count),
       size: count(row.size),
       ...(row.created_at === undefined ? {} : { created_at: date(row.created_at) }),
+      ...(row.pushed_at === undefined ? {} : { pushed_at: date(row.pushed_at) }),
       ...(row.updated_at === undefined ? {} : { updated_at: date(row.updated_at) }),
     }
   })

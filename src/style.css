@@ -288,13 +288,6 @@ input[type='range']::-moz-range-thumb {
 }
 aside {
   position: absolute;
-  width: 295px;
-  top: 46%;
-  right: var(--inset);
-  transform: translateY(-50%);
-  padding: 14px 19px 16px;
-  max-height: calc(100% - 135px);
-  overflow: auto;
 }
 .top {
   justify-content: space-between;
@@ -610,25 +603,12 @@ input::placeholder {
 .sorting:hover {
   color: var(--accent);
 }
-.sorting select {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  width: 100%;
-}
 .sorting svg:last-of-type {
   width: 14px;
 }
 aside {
   z-index: 1;
   background: #10131efa;
-}
-aside.left {
-  left: var(--inset);
-  right: auto;
-}
-aside h2 {
-  margin-top: 6px;
 }
 aside .meta {
   flex-wrap: wrap;
@@ -873,29 +853,6 @@ aside .meta {
   .notice {
     top: 68px;
   }
-  aside,
-  aside.left {
-    top: auto;
-    bottom: 80px;
-    right: 12px;
-    left: 12px;
-    transform: none;
-    width: auto;
-    padding: 10px 16px;
-    max-height: calc(100% - 155px);
-  }
-  #detail {
-    float: right;
-    width: 100px;
-    margin: 4px 0 4px 8px;
-  }
-  aside h2 {
-    font-size: 18px;
-    margin: 8px 0;
-  }
-  .bottom {
-    clear: both;
-  }
 }
 @media (max-width: 385px) {
   .profiles {
@@ -970,21 +927,6 @@ aside .meta {
   #fullscreen,
   #browse {
     bottom: 8px;
-  }
-  aside,
-  aside.left {
-    max-height: calc(100% - 108px);
-    top: 45%;
-    bottom: auto;
-    transform: translateY(-42%);
-    padding: 6px 14px;
-  }
-  #detail {
-    float: right;
-    width: 80px;
-  }
-  .bottom {
-    clear: both;
   }
 }
 @media (max-height: 520px) and (max-width: 670px) and (orientation: landscape) {

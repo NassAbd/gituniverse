@@ -62,7 +62,7 @@
           >
           <i data-lucide="chevron-down"></i>
         </button>
-        <section id="history" aria-label="Profile history" class="glass" hidden>
+        <section id="history" role="menu" aria-label="Profile history" class="glass" hidden>
           <div class="row spread">
             <strong>Recent profiles</strong><button id="clear">Clear history</button>
           </div>
@@ -103,8 +103,10 @@
           <span id="language"></span><i data-lucide="star"></i><span id="stars"></span
           ><i data-lucide="git-fork"></i><span id="forks"></span>
         </div>
-        <p id="description"></p>
-        <p id="dates"></p>
+        <div class="repo-notes" tabindex="0" aria-label="Repository description and dates">
+          <p id="description"></p>
+          <p id="dates"></p>
+        </div>
         <div class="bottom">
           <a target="_blank" rel="noopener noreferrer">View on GitHub<i data-lucide="arrow-up-right"></i></a>
           <button id="prev" aria-label="Previous planet"><i data-lucide="chevron-left"></i></button>
@@ -114,15 +116,10 @@
       <div class="controls glass">
         <button id="playback" aria-label="Pause"><i data-lucide="pause"></i></button>
         <span class="divider"></span>
-        <label class="sorting" title="Sort repositories"
-          ><i data-lucide="arrow-down-wide-narrow"></i><span id="order">Most starred</span
+        <button disabled id="sort" class="sorting" aria-label="Sort repositories">
+          <i data-lucide="arrow-down-wide-narrow"></i><span id="order"></span
           ><i data-lucide="chevron-down"></i>
-          <select id="sort" aria-label="Sort repositories">
-            <option value="stars">Most starred</option>
-            <option value="updated">Recently updated</option>
-            <option value="oldest">Oldest first</option>
-          </select>
-        </label>
+        </button>
         <span class="divider"></span>
         <label for="count">Planets</label>
         <input aria-label="Planet count" type="range" min="0" max="0" value="0" id="count" disabled />
@@ -186,8 +183,8 @@
           <li>
             <i data-lucide="star"></i
             ><span
-              ><b>Stars</b> put popular projects first by default. Change the order to use creation or update
-              dates.</span
+              ><b>Order</b> starts with the latest push. You can also sort by stars, creation date, repository
+              size, forks or name.</span
             >
           </li>
           <li>
@@ -271,7 +268,9 @@
         </div>
         <div class="settings">
           <label for="format">Format</label>
-          <select id="format" autofocus></select>
+          <button id="format" aria-label="Export format" autofocus>
+            <span></span><i data-lucide="chevron-down"></i>
+          </button>
           <fieldset>
             <legend>Art direction</legend>
             <div class="art-tabs"></div>

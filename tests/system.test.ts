@@ -64,10 +64,10 @@ test('oldest and recently updated sort on separate dates, placing missing dates 
   const before = '2024-01-01T00:00:00Z'
   const after = '2025-01-01T00:00:00Z'
   const rows = [
-    { ...repos[0], created_at: after, updated_at: after },
-    { ...repos[1], created_at: before, updated_at: before },
-    { ...repos[2], created_at: null, updated_at: '2026-01-01T00:00:00Z' },
-    { ...repos[3], created_at: null, updated_at: null },
+    { ...repos[0], created_at: after, pushed_at: after },
+    { ...repos[1], created_at: before, pushed_at: before },
+    { ...repos[2], created_at: null, pushed_at: '2026-01-01T00:00:00Z' },
+    { ...repos[3], created_at: null, pushed_at: null },
   ]
   const profile = { user: fixture.user, repos: rows }
   const created = makeSystem(profile, 'oldest')
@@ -133,5 +133,37 @@ test('coarse visual signatures stay diverse even with identical metadata and seq
       assert.ok(planets.some((p) => p.rings && !['gas', 'frost'].includes(p.biome)))
       assert.ok(planets.some((p) => !p.rings && ['gas', 'frost'].includes(p.biome)))
     }
+  }
+})
+
+test('all seven orders use the indicated metadata, with stable ties and missing dates last', () => {
+  const rows = ['beta', 'Alpha', 'gamma'].map((name, i) => ({
+    ...fixture.repos[0],
+    name,
+    id: i + 1,
+    size: [2, 8, 2][i],
+    forks_count: [5, 5, 7][i],
+    stargazers_count: [8, 2, 1][i],
+    pushed_at: [null, '2021-01-01T00:00:00Z', '2022-01-01T00:00:00Z'][i],
+    created_at: ['2021-01-01T00:00:00Z', null, '2020-01-01T00:00:00Z'][i],
+  }))
+  const expected = {
+    updated: [3, 2, 1],
+    stars: [1, 2, 3],
+    newest: [1, 3, 2],
+    oldest: [3, 1, 2],
+    size: [2, 1, 3],
+    forks: [3, 1, 2],
+    name: [2, 1, 3],
+  }
+  for (const key of Object.keys(expected) as (keyof typeof expected)[]) {
+    const sorted = makeSystem({ user: fixture.user, repos: rows }, key)
+    assert.deepEqual(
+      sorted.planets.map((p) => p.repo.id),
+      expected[key],
+    )
+    assert.deepEqual(makeSystem({ user: fixture.user, repos: rows.toReversed() }, key), sorted)
+    for (const p of sorted.planets)
+      assert.deepEqual(p.dna, makeSystem({ user: fixture.user, repos: [p.repo] }).planets[0].dna)
   }
 })

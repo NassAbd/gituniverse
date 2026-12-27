@@ -3,8 +3,7 @@ import { styles, type Style } from './layout.ts'
 
 export const demos = { nassabd: 'NassAbd', few: 'octocat', zero: 'ghost', many: 'defunkt' }
 export type Demo = keyof typeof demos
-export const orders = { stars: 'Most starred', updated: 'Recently updated', oldest: 'Oldest first' }
-export type Order = keyof typeof orders
+import { isSort, type Sort as Order } from './system.ts'
 export type Preferences = {
   style: Style
   count: number
@@ -15,7 +14,7 @@ export type Preferences = {
 }
 export type Target = { login: string; demo?: Demo }
 
-export function parseLink(params: URLSearchParams): Preferences & Target {
+export function parseLink(params: URLSearchParams, saved: unknown = undefined): Preferences & Target {
   const key = params.get('demo') ?? (params.has('user') ? null : 'nassabd')
   if (
     params.getAll('user').length > 1 ||
@@ -34,7 +33,7 @@ export function parseLink(params: URLSearchParams): Preferences & Target {
     login,
     ...(demo ? { demo } : {}),
     style: styles.find((s) => s === params.get('style')) ?? 'realism',
-    sort: Object.hasOwn(orders, sort) ? (sort as Order) : 'stars',
+    sort: isSort(sort) ? sort : isSort(saved) ? saved : 'updated',
     count: /^\d{1,3}$/.test(n) && Number(n) <= 300 ? Number(n) : 8,
     labels: params.get('labels') !== '0',
     orbits: params.get('orbits') !== '0',

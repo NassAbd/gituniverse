@@ -1,3 +1,4 @@
+import { selection } from './menu.ts'
 import { presets, renderArtwork, type Preset } from './artwork.ts'
 import type { Options } from './scene.ts'
 import { releaseSky } from './sky.ts'
@@ -6,7 +7,7 @@ import { styles } from './layout.ts'
 
 const dialog = el<HTMLDialogElement>('#studio')
 const canvas = el<HTMLCanvasElement>('#art')
-const format = el<HTMLSelectElement>('#format')
+const format = button('format')
 const quantity = input('quantity')
 const download = button('download')
 const guides = el('#guides')
@@ -75,8 +76,16 @@ function schedule() {
   }, 90)
 }
 
+let formatMenu: { set(value: Preset['id']): void }
 export function initStudio() {
-  for (const p of presets) format.add(new Option(p.label + '  ·  ' + p.width + ' × ' + p.height, p.id))
+  formatMenu = selection(
+    format,
+    presets.map((p) => ({ value: p.id, label: p.label + ' · ' + p.width + ' × ' + p.height })),
+    (value) => {
+      preset = presets.find((p) => p.id === value)!
+      schedule()
+    },
+  )
   for (const original of document.querySelectorAll('nav button')) {
     const b = original.cloneNode(true) as HTMLButtonElement
     b.onclick = () => {
@@ -87,10 +96,6 @@ export function initStudio() {
       }
     }
     styleButtons.append(b)
-  }
-  format.onchange = () => {
-    preset = presets.find((p) => p.id === format.value)!
-    schedule()
   }
   for (const control of document.querySelectorAll<HTMLInputElement>('.settings input'))
     control.oninput = schedule
@@ -135,7 +140,7 @@ export function initStudio() {
 export function openStudio(options: Options) {
   source = { ...options }
   preset = presets.find((p) => p.id === 'social')!
-  format.value = preset.id
+  formatMenu.set(preset.id)
   el('#studio-owner').textContent = '@' + source.system.user.login
   for (const id of ['username', 'stats', 'signature', 'overlay']) input(id).checked = true
   input('names').checked = options.labels

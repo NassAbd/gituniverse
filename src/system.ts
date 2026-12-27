@@ -2,8 +2,19 @@ import type { Fixture, Repo, User } from './github.ts'
 
 export const biomes = ['dunes', 'frost', 'lunar', 'amethyst', 'ocean', 'terra', 'gas', 'copper'] as const
 export type Biome = (typeof biomes)[number]
-export const sorts = ['stars', 'updated', 'oldest'] as const
-export type Sort = (typeof sorts)[number]
+export const orders = {
+  updated: 'Recently updated',
+  stars: 'Most starred',
+  newest: 'Newest first',
+  oldest: 'Oldest first',
+  size: 'Largest first',
+  forks: 'Most forked',
+  name: 'Alphabetical',
+} as const
+export type Sort = keyof typeof orders
+export function isSort(value: unknown): value is Sort {
+  return typeof value === 'string' && Object.hasOwn(orders, value)
+}
 
 /** Dimensionless surface coordinates, radii in planet units, angles in radians. */
 export type PlanetDNA = {
@@ -99,22 +110,26 @@ function planetFor(repo: Repo): Planet {
   }
 }
 
-function dateOrder(repo: Repo, sort: Sort): number {
-  if (sort === 'stars') return 0
-  const date = sort === 'oldest' ? repo.created_at : repo.updated_at
-  if (!date) return Infinity
-  return Date.parse(date) * (sort === 'oldest' ? 1 : -1)
+function rank(repo: Repo, sort: Sort): number {
+  if (sort === 'size') return -repo.size
+  if (sort === 'forks') return -repo.forks_count
+  if (sort === 'stars') return -repo.stargazers_count
+  const date = sort === 'updated' ? repo.pushed_at : repo.created_at
+  return date ? Date.parse(date) * (sort === 'oldest' ? 1 : -1) : Infinity
 }
-
 export function makeSystem({ user, repos }: Fixture, sort: Sort = 'stars'): System {
   const planets = repos.map(planetFor)
-  planets.sort(
-    (a, b) =>
-      dateOrder(a.repo, sort) - dateOrder(b.repo, sort) ||
-      b.repo.stargazers_count - a.repo.stargazers_count ||
-      b.repo.forks_count - a.repo.forks_count ||
-      a.seed - b.seed ||
-      a.repo.id - b.repo.id,
-  )
+  planets.sort((a, b) => {
+    if (sort === 'name') {
+      const left = a.repo.name.toLowerCase(),
+        right = b.repo.name.toLowerCase()
+      return (left < right ? -1 : left > right ? 1 : 0) || a.repo.id - b.repo.id
+    }
+    const primary = rank(a.repo, sort) - rank(b.repo, sort)
+    // Keep existing shared star-ranked views reproducible.
+    if (sort === 'stars')
+      return primary || b.repo.forks_count - a.repo.forks_count || a.seed - b.seed || a.repo.id - b.repo.id
+    return primary || a.repo.id - b.repo.id
+  })
   return { user, seed: seedOf('user:' + user.id), planets }
 }

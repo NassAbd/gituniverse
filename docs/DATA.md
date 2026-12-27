@@ -24,3 +24,7 @@ A remaining quota of zero pauses new requests until the reset time. HTTP 403 and
 ## Repeatable checks
 
 Run `node --test tests/github.test.ts tests/profiles.test.ts` without network access. The suite uses fixture records, a fake clock, simulated storage and mocked HTTP responses. The primary and secondary rate-limit checks deliberately avoid consuming live quota. For the historical live CORS and pagination probes, see [Run 01 evidence](TECHNICAL_RESEARCH.md#public-github-data).
+
+## Sort preference and older records
+
+Run 02.1 adds optional `pushed_at` to the normalized model. Demos include creation and push timestamps joined from the public owned-repository list by numeric ID. Earlier saved profiles still load and gain push dates on refresh. Changing order sorts only loaded records and costs zero requests. The separate `gituniverse:sort` preference holds a validated criterion. An explicit valid URL criterion takes precedence.

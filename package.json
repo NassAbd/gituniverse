@@ -14,6 +14,7 @@
     "fixtures": "node scripts/fixtures.ts",
     "lab:check": "node scripts/check.ts",
     "test:browser": "node scripts/check.ts",
+    "test:polish": "node scripts/polish.ts",
     "test:exports": "node scripts/exports.ts",
     "bench": "node scripts/bench.ts"
   },
