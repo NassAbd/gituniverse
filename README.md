@@ -2,7 +2,7 @@
 
 Your GitHub profile is the star. Your repositories are the planets.
 
-[Explore the live demo](https://gituniverse-nine.vercel.app) · [View all four styles](docs/gallery/README.md) · [Architecture](docs/ARCHITECTURE.md)
+[Explore the live demo](https://gituniverse-profile.vercel.app) · [View all four styles](docs/gallery/README.md) · [Architecture](docs/ARCHITECTURE.md)
 
 ![Eight repository planets orbit NassAbd in the Realism view. Their labels identify the GitHub projects.](docs/gallery/realism.jpg)
 
