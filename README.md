@@ -53,4 +53,4 @@ npm run test:exports
 
 ## Credits and license
 
-Realism adapts surface maps from NASA, ESA and USGS imagery. The interface uses Inter, Space Grotesk and Lucide. GitUniverse has no project-wide source license. The maps, fonts and icons have their own credits and reuse terms. [Asset sources and notices](docs/ASSET_LICENSES.md)
+Realism adapts surface maps from NASA, ESA and USGS imagery. The interface uses Inter, Space Grotesk and Lucide. Original owner-authored application code is available under the [MIT license](LICENSE). Third-party assets and GitHub metadata have their own credits and reuse terms. [Asset sources and notices](docs/ASSET_LICENSES.md)
